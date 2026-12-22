@@ -139,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.15 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.16 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -452,7 +452,8 @@ $('btnUrut').onclick=async()=>{const u=$('urut'),dekat=u.value!=='dekat';u.value
 $('btnMuat').onclick=async()=>{await muat();if(!S.offline)toast('Daftar sudah terbaru')};
 
 /* ===== Teks untuk grup WA (tanpa No. HP pelanggan) ===== */
-const teksGrup = t => `*TO PENORMALAN ${JENIS[t.JENIS]||''}*${berulang(t)?' (BERULANG)':''}\n${t.IDPEL} – ${t.NAMA}\n${t.ALAMAT}${t.WILAYAH?`\nWilayah: ${t.WILAYAH}`:''}\nLapor: ${jam(t.WAKTU_LAPOR)}${t.LAT!==''?`\nhttps://maps.google.com/?q=${+t.LAT},${+t.LNG}`:''}\n\nMohon diambil lewat aplikasi LightGo.`;
+const tanpaAcuan = s => String(s||'').replace(/[\s\/,(–-]*\b(?:acuan|patokan)\b[\s:=.\/)–-]*$/i,''); // buang "/ ACUAN-" yang kosong
+const teksGrup = t => `*TO PENORMALAN ${JENIS[t.JENIS]||''}*${berulang(t)?' (BERULANG)':''}\n${t.IDPEL} – ${t.NAMA}${t.HP?`\nNo. HP: ${t.HP}`:''}\n${tanpaAcuan(t.ALAMAT)}${t.WILAYAH?`\nWilayah: ${t.WILAYAH}`:''}\nLapor: ${jam(t.WAKTU_LAPOR)}${t.LAT!==''?`\nhttps://maps.google.com/?q=${+t.LAT},${+t.LNG}`:''}\n\nMohon diambil lewat aplikasi LightGo.`;
 $('btnGrup').onclick=()=>{
   const O=S.to.filter(t=>['BARU','DIAMBIL','TERKENDALA'].includes(t.STATUS));
   if(!O.length)return toast('Tidak ada TO yang belum selesai');
