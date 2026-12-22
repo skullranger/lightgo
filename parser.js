@@ -1,0 +1,158 @@
+/* Pemisah laporan: teks tempelan (Copy APKT / pesan grup / format bebas) → daftar laporan.
+   Semua hasil tetap dicek admin sebelum menjadi TO. */
+'use strict';
+const PARSER = (() => {
+  const WILAYAH = [ // dicari di alamat, urutan dari yang paling spesifik
+    ['Ciputat Timur', /ciputat timur|cempaka putih|cireundeu|cirendeu|pisangan|legoso|pondok ranji|rempoa|\brengas\b/i],
+    ['Pamulang', /pamulang|bambu apus|benda baru|pondok benda|pondok cabe|kedaung/i],
+    ['Cinere/Gandul', /cinere|gandul|pangkalan jati/i],
+    ['Cilandak', /cilandak|pondok labu|pd\.? labu|lebak bulus|cipete selatan|gandaria selatan/i],
+    ['Ciputat', /ciputat|cipayung|jombang|s[ae]rua|sawah baru|sawah lama/i]
+  ];
+  const wilayah = s => (WILAYAH.find(w => w[1].test(s || '')) || [''])[0];
+  const LABEL = [
+    ['noLaporan', /^(?:no(?:mor|\.)?\s*(?:laporan|lapor|tiket|pengaduan)(?:\s*pln)?|id laporan)/i],
+    ['waktu', /^(?:(?:waktu|tgl|tanggal|jam)\.?\s*(?:lapor(?:an)?|pengaduan|masuk)|waktu|tanggal|tgl)/i],
+    ['idpel', /^(?:id\s*pel(?:anggan)?|no(?:mor|\.)?\s*(?:id\s*)?pel(?:anggan)?|id)(?:\s*\/\s*no(?:mor|\.)?\s*meter)?/i],
+    ['nama', /^(?:nama(?:\s*(?:pelanggan|lengkap|plg))?|a\.?n\.?|atas nama)/i],
+    ['pelapor', /^(?:nama\s*)?pelapor/i],
+    ['hp', /^(?:(?:no(?:mor|\.)?\s*)?(?:hp|h\.p|telp(?:on)?|tlp|telepon|wa|whatsapp|handphone|kontak|cp)\.?(?:\s*(?:pelanggan|pelapor|aktif|\/\s*wa))*)/i],
+    ['alamat', /^(?:alamat(?:\s*(?:pelanggan|pelapor|lengkap|rumah))?|almt|lokasi)/i],
+    ['jenis', /^(?:jenis\s*(?:meter|kwh|to)|tipe\s*meter|kwh\s*meter|meter)/i],
+    ['catatan', /^(?:keterangan(?:\s*lokasi)?|ket|catatan|note|uraian|permasalahan|keluhan|isi\s*(?:laporan|keluhan)|deskripsi|detail(?:\s*(?:laporan|keluhan))?|patokan)/i]
+  ];
+  const JUDUL = /laporan\s+keluhan|mohon\s+(?:di\s*)?(?:informasi|info|bantu|tindak)|^\s*\[\d{1,2}[.:]\d{2}(?:[.:]\d{2})?,\s*\d{1,2}\/\d{1,2}\/\d{2,4}\]/i;
+  const WA = /^\s*\[(\d{1,2})[.:](\d{2})(?:[.:]\d{2})?,\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\]\s*[^:]*:\s*/;
+  const ID = /(?<!\d)5\d{3}[ .-]?\d{4}[ .-]?\d{4}(?!\d)/g; // IDPEL Ciputat berawalan 5, jadi tidak tertukar dengan No. HP
+  const HP = /(?<![\dA-Za-z])(?:\+?\s?62[\s-]?|0)?8\d(?:[\s.-]?\d){7,10}(?!\d)/g;
+  const NOLAP = /\b[A-Z]{1,3}\d{10,14}\b/;
+  const ALAMAT = /\b(?:jl|jln|jalan|gg|gang|blok|blk|rt|rw|komp|komplek|kompleks|perum|perumahan|kp|kampung|kav|kavling|residence|cluster|apartemen|kel|kec|no)\b\.?/i;
+  const satu = s => String(s || '').replace(/[ \t]+/g, ' ').trim();
+
+  function hp(s) {
+    const out = [];
+    for (const m of String(s || '').match(HP) || []) {
+      let d = m.replace(/\D/g, '');
+      if (d.startsWith('62')) d = '0' + d.slice(2); else if (d.startsWith('8')) d = '0' + d;
+      if (/^08\d{8,11}$/.test(d) && !out.includes(d)) out.push(d);
+    }
+    return out;
+  }
+  const BL = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+  function waktu(s) { // selalu dibaca sebagai WIB
+    s = String(s || '');
+    let m = /(\d{4})-(\d{2})-(\d{2})[T ,]+(\d{1,2})[.:](\d{2})/.exec(s), a;
+    if (m) a = [m[1], m[2], m[3], m[4], m[5]];
+    else if ((m = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})[ ,]+(?:pukul |jam )?(\d{1,2})[.:](\d{2})/i.exec(s))) a = [m[3], m[2], m[1], m[4], m[5]];
+    else if ((m = /(\d{1,2})[ -]([a-z]{3})[a-z]*[ -](\d{2,4})[ ,]+(?:pukul |jam )?(\d{1,2})[.:](\d{2})/i.exec(s)) && BL[m[2].toLowerCase()]) a = [m[3], BL[m[2].toLowerCase()], m[1], m[4], m[5]];
+    if (!a) return '';
+    a = a.map(Number); if (a[0] < 100) a[0] += 2000;
+    if (a[1] < 1 || a[1] > 12 || a[2] < 1 || a[2] > 31 || a[3] > 23 || a[4] > 59) return '';
+    const p = n => String(n).padStart(2, '0');
+    return `${a[0]}-${p(a[1])}-${p(a[2])}T${p(a[3])}:${p(a[4])}:00+07:00`;
+  }
+  const ids = s => [...new Set((s.match(ID) || []).map(x => x.replace(/\D/g, '')))];
+  function label(line) {
+    const l = line.replace(/^[\s*_•\-–>\d.)]*(?=[A-Za-z])/, '').replace(/[*_]/g, '');
+    for (const [k, re] of LABEL) {
+      const m = re.exec(l); if (!m) continue;
+      const sisa = l.slice(m[0].length), t = /^\s*[:=]\s*(.*)$/.exec(sisa);
+      if (t) return [k, t[1]];
+      if ((k === 'idpel' || k === 'hp') && /^[\s.]*[+\d]/.test(sisa)) return [k, sisa.trim()];
+    }
+    const u = /^([A-Za-z][A-Za-z ./]{1,28}?)\s*:\s*(.*)$/.exec(l);
+    return u ? ['lain', u[2] ? `${u[1]}: ${u[2]}` : ''] : null;
+  }
+
+  function pecah(teks) {
+    const lines = teks.replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ').split('\n');
+    const isi = b => ids(b.join('\n')).length || b.some(l => { const x = label(l); return x && x[0] !== 'lain'; });
+    let blok = [], cur = [];
+    for (const l of lines) {
+      if (JUDUL.test(l) && isi(cur)) { blok.push(cur); cur = []; }
+      cur.push(l);
+    }
+    blok.push(cur);
+    // satu blok bisa memuat beberapa pelanggan: pisah per paragraf, atau di baris IDPEL berikutnya
+    const out = [];
+    for (const b of blok) {
+      if (ids(b.join('\n')).length < 2) { out.push(b); continue; }
+      const para = b.join('\n').split(/\n\s*\n/).map(p => p.split('\n'));
+      const kelompok = para.every(p => ids(p.join('\n')).length <= 1) && para.length > 1 ? gabungPara(para) : [b];
+      for (const p of kelompok) {
+        if (ids(p.join('\n')).length < 2) { out.push(p); continue; }
+        let c = [], punya = '';
+        for (const l of p) {
+          const id = ids(l)[0];
+          if (id && punya && id !== punya) { out.push(c); c = []; punya = ''; }
+          if (id) punya = id;
+          c.push(l);
+        }
+        out.push(c);
+      }
+    }
+    return out;
+  }
+  function gabungPara(para) { // paragraf tanpa IDPEL ikut laporan sebelumnya
+    const r = [];
+    for (const p of para) { if (r.length && (!ids(p.join('\n')).length || !ids(r[r.length - 1].join('\n')).length)) r[r.length - 1].push(...p); else r.push([...p]); }
+    return r;
+  }
+
+  function baca(blok) {
+    let teks = blok.join('\n'); const semua = teks;
+    const r = { noLaporan: '', waktu: '', idpel: '', nama: '', hp: '', alamat: '', wilayah: '', catatan: '', jenis: '', lewatSistem: false, sumber: 'BEBAS', cek: [] };
+    const wa = WA.exec(blok.find(l => WA.test(l)) || '');
+    const f = {}, bebas = []; let k = null, n = 0;
+    for (let l of blok) {
+      l = l.replace(WA, '');
+      if (!l.trim()) { k = null; continue; }
+      const x = label(l);
+      if (x) {
+        if (x[0] !== 'lain') n++;
+        k = x[0]; if (x[1].trim()) (f[k] = f[k] || []).push(x[1].trim());
+      } else if (JUDUL.test(l) && l.length < 160 && !ids(l).length) k = null;
+      else if (k === 'alamat' || k === 'catatan' || k === 'lain' || (k && !f[k])) (f[k] = f[k] || []).push(l.trim());
+      else bebas.push(l.trim());
+    }
+    const g = (key, sep) => satu((f[key] || []).join(sep || ' ')).replace(/^[-–]$/, '');
+    if (n >= 2) r.sumber = /laporan\s+keluhan/i.test(semua) || NOLAP.test(semua) ? 'APKT' : 'LABEL';
+    r.idpel = ids(g('idpel'))[0] || (g('idpel').match(/\d[\d .-]{5,}/) || [''])[0].replace(/\D/g, '') || ids(semua)[0] || '';
+    r.noLaporan = g('noLaporan').split(' ')[0] || (NOLAP.exec(semua) || [''])[0];
+    r.waktu = waktu(g('waktu')) || waktu(wa ? '' : semua) || (wa ? waktu(`${wa[3]}/${wa[4]}/${wa[5]} ${wa[1]}:${wa[2]}`) : '');
+    const bersih = semua.replace(ID, ' ').replace(NOLAP, ' ');
+    r.hp = hp(g('hp', '\n')).concat(hp(bersih)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' / ');
+    r.nama = g('nama') || g('pelapor'); r.alamat = g('alamat'); r.catatan = (f.catatan || []).concat(f.lain || []).join('\n');
+    if (g('jenis') && !/^\s*(amr|ami|1\s*(ph|fas|phas))/i.test(g('jenis'))) r.catatan += (r.catatan ? '\n' : '') + 'Meter: ' + g('jenis');
+    let sisa = bebas.map(l => satu(l.replace(/^\s*\d{1,2}[.)]\s/, ' ').replace(ID, ' ').replace(NOLAP, ' ').replace(HP, ' ').replace(/[*_]/g, '')).replace(/^[\s\-–,;:/|.]+|[\s\-–,;:/|]+$/g, '')).filter(Boolean);
+    if (r.sumber === 'BEBAS') {
+      if (sisa.length === 1 && !r.nama) { // satu baris: "Della, Bukit Cinere 142D" atau "Della Jl Durian 21"
+        const s = sisa[0], p = /^(.*?)\s*[,;|–]\s*(.+)$/.exec(s) || /^(.*?)\s+-\s+(.+)$/.exec(s), a = ALAMAT.exec(s);
+        if (p && !ALAMAT.test(p[1])) sisa = [p[1], p[2]]; else if (a && a.index > 2) sisa = [s.slice(0, a.index), s.slice(a.index)];
+      }
+      if (!r.nama) { const i = sisa.findIndex(l => !ALAMAT.test(l) && l.length <= 50 && !/\d{3}/.test(l)); if (i >= 0) r.nama = satu(sisa.splice(i, 1)[0]); }
+      if (!r.alamat) { let i = sisa.findIndex(l => ALAMAT.test(l) || wilayah(l)); if (i < 0) i = 0; if (sisa[i]) r.alamat = satu(sisa.splice(i, 1)[0]); }
+    }
+    if (sisa.length) r.catatan += (r.catatan ? '\n' : '') + sisa.join('\n');
+    r.wilayah = wilayah(r.alamat) || wilayah(semua);
+    if (/\b(?:AMR|AMI|AMICON)\b/i.test(semua)) r.jenis = 'AMR';
+    else if (/\b(?:1|satu)\s*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '1PH';
+    if (r.jenis === 'AMR' || /shun\s*-?t?rip|shunt\s*trip/i.test(semua)) r.lewatSistem = true;
+    if (!/^\d{12}$/.test(r.idpel)) r.cek.push('IDPEL harus 12 digit');
+    if (!r.hp) r.cek.push('No. HP tidak ditemukan');
+    if (!r.alamat) r.cek.push('Alamat tidak ditemukan');
+    if (!r.waktu) r.cek.push('Waktu lapor tidak ada, dipakai waktu sekarang');
+    if (r.sumber === 'BEBAS') r.cek.push('Format bebas, periksa nama dan alamat');
+    return { r, ada: !!(n || r.idpel) };
+  }
+  function urai(teks) {
+    const out = []; let abai = 0;
+    for (const b of pecah(teks)) {
+      if (!b.join('').trim()) continue;
+      const x = baca(b); if (x.ada) out.push(x.r); else abai++;
+    }
+    return { laporan: out, abai };
+  }
+  return { urai, hp, waktu, wilayah };
+})();
+if (typeof module !== 'undefined') module.exports = PARSER;
