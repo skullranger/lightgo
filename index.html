@@ -44,6 +44,7 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .idbesar{font-size:19px;color:var(--text);letter-spacing:.5px}.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .nomor{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-t);font-weight:700;font-size:15px}#ruteBar p{margin:6px 0 0}
+.telp{color:var(--accent);font-weight:600;text-decoration:none}
 .badge.st{margin-left:auto}.badge.close{background:#1a7f37;color:#fff;padding:2px 9px}
 .beres{cursor:pointer;padding:10px 12px;margin:8px 0}.beres .nama{margin-top:6px}.beres .nama b{font-size:18px;letter-spacing:.4px;font-variant-numeric:tabular-nums;margin-right:4px}.ket{font-size:13px;line-height:1.5;color:var(--muted);margin-top:2px}.ket b{color:var(--text)}.kanan{margin-left:auto;display:flex;gap:6px}.mini{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;font-size:12.5px;min-height:34px;min-width:36px;padding:2px 9px;cursor:pointer}
 .badge.jenis{color:#fff;background:#57606a;padding:2px 8px}.badge.j1PH{background:#1f6feb}.badge.j3PH{background:#0f766e}.badge.jAMR{background:#7c3aed}
@@ -141,7 +142,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.21 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.22 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -371,6 +372,7 @@ function kartu(t){
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',lihat?esc(tanpaAcuan(t.ALAMAT)||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
     ${!lihat&&al.acuan?baris('🚩',`<span class="dua">${esc(al.acuan)}</span>`):''}
+    ${lihat&&t.HP?baris('📞',String(t.HP).split('/').map(h=>h.trim()).filter(Boolean).map(h=>`<a class="telp" href="tel:${esc(h)}">${esc(h)}</a>`).join(' / ')):''}
     ${tm.length?baris('🔧',`<b>${tm.join(' · ')}</b>`):''}
     ${baris('📍',[esc(t.WILAYAH),d<Infinity?`<b>${fmtJarak(d)}</b>`:'',ada?(t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor ✅':''):'<b class="kurang">Tikor kosong</b>',`Lapor ${jam(t.WAKTU_LAPOR)}`].filter(Boolean).join(' · '),'redup')}
     ${t.PETUGAS&&(kt||!ku)?baris('👷',esc(t.PETUGAS)+(kt&&beres?' · '+beres:kt&&t.AMBIL_WAKTU?', ambil '+jam(t.AMBIL_WAKTU):''),kt?'redup':''):''}
