@@ -67,6 +67,7 @@ p.cat{margin:0 0 4px;font-size:13.5px;line-height:1.6;color:var(--muted);white-s
 .note{font-size:13px;line-height:1.5;margin-top:10px;color:var(--warn);white-space:pre-line}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts .btn{flex:1 1 auto;min-width:72px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips.lipat{flex-wrap:wrap;overflow:visible}
 .chip{white-space:nowrap;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:9px 13px;font:inherit;font-size:13.5px;color:var(--text);cursor:pointer}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-t);font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
@@ -139,7 +140,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.10 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.11 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -178,7 +179,7 @@ async function sibuk(b,fn){if(b.disabled)return;const t=b.innerHTML;b.disabled=t
 function jarak(a,b,c,d){const x=(d-b)*Math.cos((a+c)*Math.PI/360)*111320,y=(c-a)*110574;return Math.sqrt(x*x+y*y)}
 const fmtJarak = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1).replace('.',',')} km`;
 const JENIS = {'1PH':'1 Phase','3PH':'3 Phase',AMR:'AMR'}, IKON = {'1PH':'⚡','3PH':'⚡⚡⚡',AMR:'📡'}, TIM = {TIMSUS:'Timsus',TUSBUNG:'Tusbung'};
-const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu normal di sistem','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Tunggu ditutup','ok'],DITUTUP:['Ditutup','ok'],BATAL:['Batal','']};
+const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu normal di sistem','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['Ditutup','ok'],BATAL:['Batal','']};
 const KENDALA = ['Pelanggan tidak di tempat','Pagar terkunci','Alamat/tikor tidak ketemu','Kendala teknis (material, SR, meter)','Lainnya'];
 const buka = t => t.STATUS!=='DITUTUP'&&t.STATUS!=='BATAL';
 const adm = () => S.sess&&S.sess.peran==='ADMIN', kantor = () => S.sess&&S.sess.peran!=='PETUGAS';
@@ -252,7 +253,7 @@ function urutkan(a){
 function chips(){
   const T=S.to;
   if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'&&(!S.sess.tim||timTujuan(t)===S.sess.tim)],['saya','🛠️ Saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
-  return [['aksi','❗ Perlu tindakan',t=>['VERIFIKASI','SISTEM','SELESAI','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)||serah(t)],['baru','Belum diambil',t=>t.STATUS==='BARU'],['kerja','Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','Semua terbuka',buka],['tutup','Ditutup 24 jam',t=>!buka(t)]];
+  return [['aksi','❗ Perlu tindakan',t=>['VERIFIKASI','SISTEM','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)||serah(t)],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['kerja','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','⚠️ Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','📋 Semua terbuka',buka],['tutup','🗂️ Ditutup 24 jam',t=>!buka(t)]];
 }
 
 /* ===== Tampilan TO ===== */
@@ -300,6 +301,7 @@ const pilJenis = j => `<span class="badge jenis j${esc(j||'0')}">${IKON[j]?IKON[
 // golongan daya PLN; daya di luar daftar ini dipilih manual
 const DAYA1 = [250,450,900,1300,2200,3500,4400,5500,7700,11000,13900,17000,22000], DAYA3 = [3900,6600,10600,13200,16500,23000,33000,41500,53000,66000,82500,105000,131000,147000,164000,197000,233000,279000,329000,414000,526000,630000];
 const faseDaya = d => DAYA1.includes(d)?'1PH':DAYA3.includes(d)?'3PH':'';
+const bolehTutup = () => adm()||(kantor()&&(S.fitur||[]).includes('TUTUP_PELAYANAN')); // server lama: hanya admin
 const bisa3 = () => (S.fitur||[]).includes('3PH'); // server lama belum mengenal 3 Phase
 const opsiJenis = v => Object.keys(JENIS).filter(k=>k!=='3PH'||bisa3()).map(k=>`<option value="${k}"${v===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('');
 const xUlang = t => {const n=Math.max(+t.JUMLAH_LAPOR,ulangApkt(t));return n>1?` ${n}×`:''};
@@ -318,8 +320,9 @@ function kartu(t){
     if(t.STATUS==='VERIFIKASI')a.unshift(b('verifikasi','✅','Lunas terverifikasi','primary'));
     if(t.STATUS==='SISTEM')a.unshift(b('sistem','🖥️','Sudah normal di sistem','primary'));
     if(t.STATUS==='BARU'||jalan)a.push(b('tugaskan','👷',t.PETUGAS?'Ganti petugas':'Tunjuk petugas'));
-    if(t.STATUS==='SELESAI')a.unshift(b('tutup','✅','Tutup TO','good'),b('kembalikan','↩️','Kembalikan'));
+    if(t.STATUS==='SELESAI')a.unshift(b('kembalikan','↩️','Kembalikan'));
   }
+  if(t.STATUS==='SELESAI'&&bolehTutup())a.unshift(b('tutup','✅','Cek & tutup','good'));
   if(t.FOTO_ID)a.push(b('foto','🖼️','Foto'));
   if(buka(t)){a.push(b('grup','📋','Salin'));if(t.STATUS!=='SELESAI')a.push(b('ubah','✏️','Ubah'));if(adm())a.push(b('batal','✖️','Batalkan','danger'))}
   const tikor=!ada?'<b class="kurang">Tikor kosong</b>':t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor terverifikasi ✅':'Tikor data DIL';
@@ -346,7 +349,7 @@ function gambar(){
   $('banner').innerHTML=S.offline?`<div>${esc(S.pesan||'')} ${S.to.length?'Daftar di bawah mungkin belum terbaru.':''}</div>`:'';
   $('btnBunyi').textContent=ls.get('bunyi',true)?'🔔':'🔕';
   const C=chips();if(!C.some(c=>c[0]===S.chip))S.chip=C[0][0];
-  $('chips').classList.toggle('rata',!kantor());
+  $('chips').classList.toggle('rata',!kantor());$('chips').classList.toggle('lipat',kantor());
   $('chips').innerHTML=C.map(c=>`<button class="chip${c[0]===S.chip?' on':''}" data-chip="${c[0]}">${c[1]} ${S.to.filter(c[2]).length}</button>`).join('');
   const O=S.to.filter(buka);
   $('stats').innerHTML=kantor()?`<div class="stats">${[['Terbuka',O.length],['Belum diambil',O.filter(t=>t.STATUS==='BARU').length],['Mendekati batas',O.filter(t=>tingkat(t)==='kuning').length,'warn'],['Lewat batas',O.filter(t=>tingkat(t)==='merah').length,'danger']].map(x=>`<div class="stat"><b${x[1]&&x[2]?` style="color:var(--${x[2]})"`:''}>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`:'';
@@ -392,7 +395,7 @@ const AKSI = {
       const tel=d.cara==='TELEPON';
       if(tel&&!d.konfirmasi)throw new Error('Untuk penyelesaian lewat telepon, konfirmasi pelanggan wajib dicentang.');
       if(!tel&&!foto)throw new Error('Foto meter wajib dilampirkan.');
-      return kirim('selesai',{no:t.NO_TO,cara:tel?'TELEPON':'LOKASI',foto:tel?'':foto,konfirmasi:!!d.konfirmasi},'Terkirim. Menunggu ditutup admin.',120000)},'good');
+      return kirim('selesai',{no:t.NO_TO,cara:tel?'TELEPON':'LOKASI',foto:tel?'':foto,konfirmasi:!!d.konfirmasi},'Terkirim. Menunggu ditutup kantor.',120000)},'good');
     const c=document.querySelector('#modal [name=cara]');if(c)c.onchange=()=>{$('fWrap').hidden=c.value==='TELEPON'};
     $('fFoto').onchange=$('fGaleri').onchange=async e=>{const x=e.target.files[0];if(!x)return;e.target.value='';foto='';$('fPrev').hidden=true;$('mErr').textContent='';try{foto=await kecilkan(x);$('fPrev').src=foto;$('fPrev').hidden=false}catch(err){$('mErr').textContent='Foto tidak bisa dibaca. Coba foto lain.'}};
   },
@@ -414,7 +417,8 @@ const AKSI = {
       if(d.hasil==='beres'&&!d.konfirmasi)throw new Error('Centang dulu konfirmasi pelanggan.');
       return kirim('sistem',{no:t.NO_TO,beres:d.hasil==='beres',konfirmasi:!!d.konfirmasi},d.hasil==='beres'?'TO ditutup':'TO masuk ke petugas')})||(document.querySelector('#modal [name=hasil]').onchange=e=>{$('sKonf').hidden=e.target.value!=='beres'}),
   tugaskan:t=>jendela('Tunjuk petugas',ringkas(t)+`<label>Petugas<select name="petugas" required><option value="">Pilih petugas</option>${S.petugas.slice().sort((a,b)=>(b.tim===timTujuan(t))-(a.tim===timTujuan(t))||a.nama.localeCompare(b.nama)).map(p=>`<option value="${esc(p.id)}">${esc(p.nama)} · ${TIM[p.tim]||'tanpa tim'} · ${S.to.filter(x=>x.PETUGAS_ID===p.id&&(x.STATUS==='DIAMBIL'||x.STATUS==='TERKENDALA')).length} TO</option>`).join('')}</select></label>`,'Tunjuk',d=>kirim('tugaskan',{no:t.NO_TO,petugas:d.petugas},'Petugas ditunjuk')),
-  tutup:t=>jendela('Tutup TO',ringkas(t)+`<label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Pelanggan sudah mengonfirmasi listrik menyala</label>`,'Tutup TO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'TO ditutup'),'good'),
+  tutup:t=>{jendela('Cek & tutup TO',ringkas(t)+(t.FOTO_ID?'<div class="fjudul">1. Cek foto meter menyala</div><div id="tFoto" class="muted small">Memuat foto…</div>':'<div class="fjudul">1. Tanpa foto, diselesaikan lewat telepon</div>')+`<div class="fjudul">2. Pastikan ke pelanggan</div><label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Pelanggan sudah mengonfirmasi listrik menyala</label>`,'Tutup TO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'TO ditutup'),'good');
+    const w=$('tFoto');if(w)api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`},e=>{w.textContent='Foto gagal dimuat: '+e.message})},
   kembalikan:t=>jendela('Kembalikan ke petugas',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. foto tidak jelas"></label>','Kembalikan',d=>kirim('kembalikan',{no:t.NO_TO,alasan:d.alasan},'TO dikembalikan')),
   batal:t=>jendela('Batalkan TO',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. ternyata belum lunas"></label>','Batalkan TO',d=>kirim('batal',{no:t.NO_TO,alasan:d.alasan},'TO dibatalkan'),'danger'),
   ubah:t=>jendela('Ubah data',`${bisa3()&&(t.JENIS==='1PH'||t.JENIS==='3PH')?`<label>Jenis<select name="jenis">${['1PH','3PH'].map(k=>`<option value="${k}"${t.JENIS===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('')}</select></label>`:''}<label>Nama<input name="nama" value="${esc(t.NAMA)}"></label><label>No. HP (pisahkan dengan /)<input name="hp" value="${esc(t.HP)}"></label><label>Alamat<textarea name="alamat" rows="2">${esc(t.ALAMAT)}</textarea></label><label>Wilayah<input name="wilayah" value="${esc(t.WILAYAH)}"></label><label>Catatan<textarea name="catatan" rows="3">${esc(t.CATATAN)}</textarea></label>`,'Simpan',d=>kirim('ubah',{no:t.NO_TO,data:Object.assign(d,{jenis:d.jenis||t.JENIS,lewatSistem:t.LEWAT_SISTEM===true})},'Data disimpan'))
