@@ -121,7 +121,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.3 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.4 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -217,7 +217,7 @@ const umur = t => ((t.SELESAI_WAKTU?new Date(t.SELESAI_WAKTU).getTime():kini())-
 const fmtUmur = m => {m=Math.max(0,Math.floor(m));return m<60?`${m} mnt`:m<2880?`${Math.floor(m/60)} j ${p2(m%60)} mnt`:`${Math.floor(m/1440)} hari`};
 const tingkat = t => {const m=umur(t);return m>=+S.atur.BATAS_MENIT?'merah':m>=+S.atur.PERINGATAN_MENIT?'kuning':''};
 const telatAmbil = t => t.STATUS==='BARU'&&(kini()-new Date(t.SIAP_WAKTU).getTime())/60000>=+S.atur.BATAS_AMBIL_MENIT;
-const berulang = t => +t.JUMLAH_LAPOR>1;
+const berulang = t => +t.JUMLAH_LAPOR>1||/Laporan Berulang\s*:\s*[1-9]/i.test(t.CATATAN); // digabung di LightGo, atau sudah ditandai berulang oleh APKT
 const jrk = t => S.pos&&t.LAT!==''?jarak(S.pos.la,S.pos.lo,+t.LAT,+t.LNG):Infinity;
 function urutkan(a){
   const dekat=$('urut').value==='dekat'&&S.pos;
@@ -253,7 +253,7 @@ function kartu(t){
   if(t.FOTO_ID&&(kantor()||milik(t)))a.push(b('foto','🖼 Foto'));
   if(kantor()&&buka(t)){a.push(b('grup','Salin'));if(t.STATUS!=='SELESAI')a.push(b('ubah','Ubah'));if(adm())a.push(b('batal','Batalkan','danger'))}
   return `<article class="card ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang ${+t.JUMLAH_LAPOR}×</span>`:''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
+    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang${+t.JUMLAH_LAPOR>1?` ${+t.JUMLAH_LAPOR}×`:''}</span>`:''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL">${esc(t.IDPEL)}</button>
     <div>${esc(t.ALAMAT||'Alamat belum ada')}</div>
