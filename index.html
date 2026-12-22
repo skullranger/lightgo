@@ -43,6 +43,7 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
 .badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .idbesar{font-size:19px;color:var(--text);letter-spacing:.5px}.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.nomor{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-t);font-weight:700;font-size:15px}#ruteBar p{margin:6px 0 0}
 .badge.st{margin-left:auto}.badge.close{background:#1a7f37;color:#fff;padding:2px 9px}
 .beres{cursor:pointer;padding:10px 12px;margin:8px 0}.beres .nama{margin-top:6px}.beres .nama b{font-size:18px;letter-spacing:.4px;font-variant-numeric:tabular-nums;margin-right:4px}.ket{font-size:13px;line-height:1.5;color:var(--muted);margin-top:2px}.ket b{color:var(--text)}.kanan{margin-left:auto;display:flex;gap:6px}.mini{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;font-size:12.5px;min-height:34px;min-width:36px;padding:2px 9px;cursor:pointer}
 .badge.jenis{color:#fff;background:#57606a;padding:2px 8px}.badge.j1PH{background:#1f6feb}.badge.j3PH{background:#0f766e}.badge.jAMR{background:#7c3aed}
@@ -128,6 +129,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div id="awas" hidden><span id="awasTeks"></span><button id="btnCari" class="icon" aria-label="Cari TO">🔍</button><button id="btnUrut2" class="icon" aria-label="Ganti urutan: mendesak atau terdekat">⏰</button></div>
     <div class="row" id="barisCari" style="margin-top:0" hidden><input id="cari" type="search" placeholder="Cari nama, IDPEL, alamat" aria-label="Cari TO"></div>
     <select id="urut" hidden aria-hidden="true"><option value="prioritas"></option><option value="dekat"></option></select>
+    <div id="ruteBar"></div>
     <div id="daftar"></div>
   </section>
   <section id="tab-rekap" class="tab">
@@ -139,7 +141,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.19 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.20 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -247,6 +249,49 @@ function urutkan(a){
     return (berulang(y)-berulang(x))||new Date(x.WAKTU_LAPOR)-new Date(y.WAKTU_LAPOR);
   });
 }
+/* ===== Rute semua: urutan kunjungan TO milik sendiri (perkiraan garis lurus) ===== */
+const MAPS_MAKS = /Mobi|Android/i.test(navigator.userAgent)?4:10; // batas Google Maps: 3 titik singgah + tujuan di HP, 9 + tujuan di komputer
+function jalurPendek(a,awal){ // sampai 10 TO: semua urutan diperhitungkan; lebih dari itu: terdekat dulu, lalu diperbaiki
+  const j=(p,q)=>p&&q?jarak(+p.LAT,+p.LNG,+q.LAT,+q.LNG):0,pj=r=>r.reduce((n,t,i)=>n+j(i?r[i-1]:awal,t),0);
+  if(a.length<=10){
+    const ingat=new Map(),f=(sudah,p)=>{ // [sisa jarak, urutan] dari titik p setelah mengunjungi himpunan "sudah"
+      const k=sudah*16+p+1;if(ingat.has(k))return ingat.get(k);
+      let b=[Infinity,[]];a.forEach((t,i)=>{if(sudah>>i&1)return;const r=f(sudah|1<<i,i),n=j(p<0?awal:a[p],t)+r[0];if(n<b[0])b=[n,[t,...r[1]]]});
+      if(b[0]===Infinity)b=[0,[]];ingat.set(k,b);return b};
+    return f(0,-1)[1];
+  }
+  const coba=mulai=>{
+    const sisa=a.slice(),r=[];let p=awal;
+    if(mulai){r.push(mulai);sisa.splice(sisa.indexOf(mulai),1);p=mulai}
+    while(sisa.length){const t=sisa.reduce((x,y)=>j(p,y)<j(p,x)?y:x);sisa.splice(sisa.indexOf(t),1);r.push(t);p=t}
+    let b=r,n=pj(r),maju=true;
+    while(maju){maju=false;for(let i=0;i<b.length;i++)for(let k=0;k<b.length;k++){if(i===k)continue;
+      const balik=i<k?[...b.slice(0,i),...b.slice(i,k+1).reverse(),...b.slice(k+1)]:null,pindah=b.slice();pindah.splice(k,0,pindah.splice(i,1)[0]);
+      for(const c of [balik,pindah])if(c&&pj(c)<n-1){b=c;n=pj(c);maju=true}}}
+    return [n,b];
+  };
+  return a.map(coba).reduce((x,y)=>y[0]<x[0]?y:x)[1];
+}
+function ruteSaya(){ // {urut, tanpa}: yang mendesak didahulukan, yang searah (memutar sedikit) sekalian dikunjungi
+  const T=S.to.filter(t=>sayaKerja(t)&&!(t.STATUS==='TERKENDALA'&&new Date(t.RENCANA)-kini()>36e5)),A=T.filter(t=>t.LAT!==''&&t.LNG!=='');
+  const awal=S.pos&&{LAT:S.pos.la,LNG:S.pos.lo},j=(p,q)=>p&&q?jarak(+p.LAT,+p.LNG,+q.LAT,+q.LNG):0;
+  const r=jalurPendek(A.filter(tingkat),awal);let sisa=A.filter(t=>!tingkat(t)),jatah=1000;
+  for(;r.length&&sisa.length;){
+    let m=null;sisa.forEach(t=>r.forEach((q,i)=>{const p=i?r[i-1]:awal;if(!p)return;const x=j(p,t)+j(t,q)-j(p,q);if(x<=500&&x<=jatah&&(!m||x<m.x))m={x,t,i}}));
+    if(!m)break;r.splice(m.i,0,m.t);jatah-=m.x;sisa=sisa.filter(t=>t!==m.t);
+  }
+  return {urut:r.concat(jalurPendek(sisa,r[r.length-1]||awal)),tanpa:T.length-A.length};
+}
+function linkRute(a){const p=a.slice(0,MAPS_MAKS).map(t=>`${+t.LAT},${+t.LNG}`),z=p.pop();return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(z)}${p.length?'&waypoints='+encodeURIComponent(p.join('|')):''}`}
+async function ruteSemua(){
+  let ket='';toast('Menyusun urutan…');
+  try{await lokasi()}catch(e){ket=' Lokasi Anda tidak terbaca, jadi urutannya tidak dihitung dari posisi Anda.'}
+  S.rute=true;gambar();
+  const {urut}=ruteSaya();if(!urut.length)return;
+  const n=Math.min(urut.length,MAPS_MAKS),pesan=(urut.length>n?`${n} tujuan pertama dibuka. Setelah selesai, tekan lagi untuk ${urut.length-n} sisanya.`:`${n} tujuan sudah diurutkan.`)+ket,url=linkRute(urut);
+  const w=window.open(url,'_blank');if(w){try{w.opener=null}catch(e){}toast(pesan)}
+  else jendela('Rute siap',`<p class="muted small">${esc(pesan)}</p><a class="btn primary wide" target="_blank" rel="noopener" href="${esc(url)}">🧭 Buka Google Maps</a>`);
+}
 const sayaKerja = t => milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA');
 function chips(){
   if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'],['saya','🛠️ Saya',sayaKerja],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
@@ -321,7 +366,7 @@ function kartu(t){
   const beres=t.SELESAI_WAKTU?`Selesai ${jam(t.SELESAI_WAKTU)}`+(kt?` ${{TELEPON:'lewat telepon',LUAR_APLIKASI:''}[t.CARA_SELESAI]??'lewat kunjungan'}`.trimEnd():''):'';
   const cap=kt?!buka(t)||!!$('cari').value.trim()||['VERIFIKASI','SISTEM','TERKENDALA','BATAL'].includes(t.STATUS):!(t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL'));
   return `<article class="card kecil ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${kt&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${cap?`<span class="badge st ${st[1]}">${!kt&&t.STATUS==='SELESAI'?'⏳ Tunggu ditutup':st[0]}</span>`:''}</div>
+    <div class="c-top">${S.nomor&&S.nomor.has(t.NO_TO)?`<span class="nomor" aria-label="Kunjungan ke-${S.nomor.get(t.NO_TO)}">${S.nomor.get(t.NO_TO)}</span>`:''}<span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${kt&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${cap?`<span class="badge st ${st[1]}">${!kt&&t.STATUS==='SELESAI'?'⏳ Tunggu ditutup':st[0]}</span>`:''}</div>
     <button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',lihat?esc(tanpaAcuan(t.ALAMAT)||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
@@ -352,6 +397,11 @@ function gambar(){
   // kantor: pencarian mencakup semua tab; yang menunggu tindakan admin dan TO milik sendiri di atas
   const dulu=t=>kt&&(t.STATUS==='VERIFIKASI'||t.STATUS==='SISTEM'||sayaKerja(t))?1:0;
   const rows=urutkan(S.to.filter(kt&&k?()=>true:C.find(c=>c[0]===S.chip)[2]).filter(t=>!k||`${t.NAMA} ${t.IDPEL} ${t.ALAMAT} ${t.NO_LAPORAN} ${t.WILAYAH}`.toLowerCase().includes(k))).sort((a,b)=>dulu(b)-dulu(a)||(!buka(a)&&!buka(b)?new Date(b.TUTUP_WAKTU)-new Date(a.TUTUP_WAKTU):0));
+  const tabKu=!k&&(S.chip==='saya'||S.chip==='proses'),ru=tabKu?ruteSaya():{urut:[],tanpa:0};
+  if(!tabKu||ru.urut.length<2)S.rute=S.rute&&!tabKu;
+  S.nomor=new Map(S.rute&&tabKu?ru.urut.map((t,i)=>[t.NO_TO,i+1]):[]);
+  if(S.nomor.size){const u=t=>S.nomor.get(t.NO_TO)||(sayaKerja(t)?1e3:1e4);rows.sort((a,b)=>u(a)-u(b))}
+  $('ruteBar').innerHTML=ru.urut.length>1?`<button class="btn primary wide" id="btnRute">🧭 Rute semua (${ru.urut.length} TO)</button>${ru.tanpa?`<p class="kurang small">📍 ${ru.tanpa} TO tanpa tikor tidak ikut rute.</p>`:''}`:'';
   $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.<br>Buka 🔔 Baru, lalu tekan ✋ Ambil.':S.chip==='tim'?'👍<br>Semua TO sudah diambil.':'Tidak ada TO di daftar ini.'}</div>`;
   $('akun').innerHTML=`<table><tr><td>Nama</td><td>${esc(S.sess.nama)}</td></tr><tr><td>Peran</td><td>${esc(S.sess.peran)}${S.sess.tim?' · '+(TIM[S.sess.tim]||''):''}</td></tr>${S.atur.BATAS_MENIT?`<tr><td>Batas waktu</td><td>${+S.atur.BATAS_MENIT} menit sejak lapor</td></tr><tr><td>Jam Timsus</td><td>${esc(S.atur.TIMSUS_MULAI)}–${esc(S.atur.TIMSUS_SELESAI)}</td></tr><tr><td>Jam Tusbung</td><td>${esc(S.atur.TUSBUNG_MULAI)}–${esc(S.atur.TUSBUNG_SELESAI)}</td></tr>`:''}</table>`;
 }
@@ -450,9 +500,10 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('nav [data-tab]');if(n){tab(n.dataset.tab);scrollTo(0,0)}
 });
 $('cari').oninput=gambar;
+$('ruteBar').onclick=e=>{const b=e.target.closest('#btnRute');if(b)sibuk(b,ruteSemua)};
 $('urut').onchange=async()=>{if($('urut').value==='dekat'){try{await lokasi()}catch(e){toast(e.message);$('urut').value='prioritas'}}gambar()};
 $('btnCari').onclick=()=>{S.cari=!(S.cari||$('cari').value);$('cari').value='';gambar();if(S.cari)$('cari').focus()};
-$('btnUrut').onclick=$('btnUrut2').onclick=async()=>{const u=$('urut'),dekat=u.value!=='dekat';u.value=dekat?'dekat':'prioritas';if(dekat)toast('Mencari lokasi…');await u.onchange();if(u.value==='dekat')toast('📍 Diurutkan dari yang terdekat');else if(!dekat)toast('⏰ Diurutkan dari yang paling mendesak')};
+$('btnUrut').onclick=$('btnUrut2').onclick=async()=>{S.rute=false;const u=$('urut'),dekat=u.value!=='dekat';u.value=dekat?'dekat':'prioritas';if(dekat)toast('Mencari lokasi…');await u.onchange();if(u.value==='dekat')toast('📍 Diurutkan dari yang terdekat');else if(!dekat)toast('⏰ Diurutkan dari yang paling mendesak')};
 $('btnMuat').onclick=async()=>{await muat();if(!S.offline)toast('Daftar sudah terbaru')};
 
 /* ===== Teks untuk grup WA (tanpa No. HP pelanggan) ===== */
