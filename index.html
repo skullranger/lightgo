@@ -121,7 +121,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.4 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.5 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -139,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
 const API_URL = 'https://script.google.com/macros/s/AKfycbybSGQQBmiSNwkzmrRc7gbjDnP3ZNqNO4_JZ69ipxz40xmx5HvLZadwxNyrxS95JbV1/exec'; // URL Web App Apps Script LightGo
 
 const POLL_MS = 45000;
-const S = {sess:null,to:[],atur:{},petugas:[],rev:'',selisih:0,pos:null,chip:'',draf:[],offline:false,siap:false,baru:new Set()};
+const S = {sess:null,to:[],atur:{},petugas:[],rev:'',selisih:0,pos:null,chip:'',draf:[],offline:false,siap:false,tahu:new Set()};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = { // awalan "lightgo_" supaya tidak bercampur dengan GERCEP di alamat hosting yang sama
@@ -193,12 +193,12 @@ async function muat1(){
     const r=await api('list',{rev:S.rev});
     S.selisih=new Date(r.now).getTime()-Date.now();S.offline=false;
     if(!r.same){
-      const dulu=S.siap?new Set(S.to.filter(utkSaya).map(t=>t.NO_TO)):null;
       S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.rev=r.rev;
       ls.set('cache',{to:S.to,atur:S.atur});
-      if(dulu){const b=S.to.filter(t=>utkSaya(t)&&!dulu.has(t.NO_TO));if(b.length)bunyi(b)}
-      S.siap=true;
     }
+    // dihitung tiap kali, supaya TO yang beralih karena pergantian shift juga berbunyi
+    const kini1=S.to.filter(utkSaya),b=S.siap?kini1.filter(t=>!S.tahu.has(t.NO_TO)):[];
+    S.tahu=new Set(kini1.map(t=>t.NO_TO));S.siap=true;if(b.length)bunyi(b);
   }catch(e){S.offline=true;S.pesan=e.message}
   gambar();
 }
@@ -217,6 +217,11 @@ const umur = t => ((t.SELESAI_WAKTU?new Date(t.SELESAI_WAKTU).getTime():kini())-
 const fmtUmur = m => {m=Math.max(0,Math.floor(m));return m<60?`${m} mnt`:m<2880?`${Math.floor(m/60)} j ${p2(m%60)} mnt`:`${Math.floor(m/1440)} hari`};
 const tingkat = t => {const m=umur(t);return m>=+S.atur.BATAS_MENIT?'merah':m>=+S.atur.PERINGATAN_MENIT?'kuning':''};
 const telatAmbil = t => t.STATUS==='BARU'&&(kini()-new Date(t.SIAP_WAKTU).getTime())/60000>=+S.atur.BATAS_AMBIL_MENIT;
+function serah(t){ // TO masih dipegang petugas yang jam tugasnya sudah selesai
+  if(t.STATUS!=='DIAMBIL')return false;
+  const p=milik(t)?S.sess:S.petugas.find(x=>x.id===t.PETUGAS_ID),k=p&&p.tim;
+  return !!TIM[k]&&!bertugas(k)&&bertugas(k==='TIMSUS'?'TUSBUNG':'TIMSUS');
+}
 const berulang = t => +t.JUMLAH_LAPOR>1||/Laporan Berulang\s*:\s*[1-9]/i.test(t.CATATAN); // digabung di LightGo, atau sudah ditandai berulang oleh APKT
 const jrk = t => S.pos&&t.LAT!==''?jarak(S.pos.la,S.pos.lo,+t.LAT,+t.LNG):Infinity;
 function urutkan(a){
@@ -229,7 +234,7 @@ function urutkan(a){
 function chips(){
   const T=S.to;
   if(!kantor())return [['tim','Untuk tim saya',t=>t.STATUS==='BARU'&&(!S.sess.tim||timTujuan(t)===S.sess.tim)],['saya','TO saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','Semua tersedia',t=>t.STATUS==='BARU'],['lain','Dipegang petugas lain',t=>!milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['riwayat','Selesai 24 jam',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
-  return [['aksi','Perlu tindakan',t=>['VERIFIKASI','SISTEM','SELESAI','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)],['baru','Belum diambil',t=>t.STATUS==='BARU'],['kerja','Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','Semua terbuka',buka],['tutup','Ditutup 24 jam',t=>!buka(t)]];
+  return [['aksi','Perlu tindakan',t=>['VERIFIKASI','SISTEM','SELESAI','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)||serah(t)],['baru','Belum diambil',t=>t.STATUS==='BARU'],['kerja','Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','Semua terbuka',buka],['tutup','Ditutup 24 jam',t=>!buka(t)]];
 }
 
 /* ===== Tampilan TO ===== */
@@ -253,7 +258,7 @@ function kartu(t){
   if(t.FOTO_ID&&(kantor()||milik(t)))a.push(b('foto','🖼 Foto'));
   if(kantor()&&buka(t)){a.push(b('grup','Salin'));if(t.STATUS!=='SELESAI')a.push(b('ubah','Ubah'));if(adm())a.push(b('batal','Batalkan','danger'))}
   return `<article class="card ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang${+t.JUMLAH_LAPOR>1?` ${+t.JUMLAH_LAPOR}×`:''}</span>`:''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
+    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang${+t.JUMLAH_LAPOR>1?` ${+t.JUMLAH_LAPOR}×`:''}</span>`:''}${serah(t)?'<span class="badge warn">Shift selesai, serah terima</span>':''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL">${esc(t.IDPEL)}</button>
     <div>${esc(t.ALAMAT||'Alamat belum ada')}</div>
