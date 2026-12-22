@@ -43,6 +43,7 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
 .badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .badge.st{margin-left:auto}
+.badge.jenis{color:#fff;background:#57606a;padding:2px 8px}.badge.j1PH{background:#1f6feb}.badge.j3PH{background:#0f766e}.badge.jAMR{background:#7c3aed}
 .badge.warn{background:rgba(227,163,59,.18);color:var(--warn)}.badge.bad{background:rgba(248,102,94,.16);color:var(--danger)}.badge.ok{background:rgba(63,185,80,.15);color:var(--ok)}.badge.info{background:rgba(31,162,224,.16);color:var(--accent)}
 .card{padding:14px;margin:12px 0}
 .nama{font-weight:600;margin-top:10px;font-size:17px;line-height:1.3}
@@ -137,7 +138,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.8 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.9 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -175,7 +176,7 @@ async function salin(t){try{await navigator.clipboard.writeText(t);toast('Disali
 async function sibuk(b,fn){if(b.disabled)return;const t=b.innerHTML;b.disabled=true;b.textContent='Memproses…';try{return await fn()}finally{b.disabled=false;b.innerHTML=t}}
 function jarak(a,b,c,d){const x=(d-b)*Math.cos((a+c)*Math.PI/360)*111320,y=(c-a)*110574;return Math.sqrt(x*x+y*y)}
 const fmtJarak = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1).replace('.',',')} km`;
-const JENIS = {'1PH':'1 Phase',AMR:'AMR'}, TIM = {TIMSUS:'Timsus',TUSBUNG:'Tusbung'};
+const JENIS = {'1PH':'1 Phase','3PH':'3 Phase',AMR:'AMR'}, IKON = {'1PH':'⚡','3PH':'⚡⚡⚡',AMR:'📡'}, TIM = {TIMSUS:'Timsus',TUSBUNG:'Tusbung'};
 const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu normal di sistem','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Tunggu ditutup','ok'],DITUTUP:['Ditutup','ok'],BATAL:['Batal','']};
 const KENDALA = ['Pelanggan tidak di tempat','Pagar terkunci','Alamat/tikor tidak ketemu','Kendala teknis (material, SR, meter)','Lainnya'];
 const buka = t => t.STATUS!=='DITUTUP'&&t.STATUS!=='BATAL';
@@ -209,7 +210,7 @@ async function muat1(){
     const r=await api('list',{rev:S.rev});
     S.selisih=new Date(r.now).getTime()-Date.now();S.offline=false;
     if(!r.same){
-      S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.rev=r.rev;
+      S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.rev=r.rev;
       ls.set('cache',{to:S.to,atur:S.atur});
     }
     // dihitung tiap kali, supaya TO yang beralih karena pergantian shift juga berbunyi
@@ -281,7 +282,7 @@ function kartuPetugas(t){
   const satu=t.STATUS==='BARU'?[info,rute,b('ambil','✋','Ambil','primary')]:ku&&jalan?[t.HP?b('hubungi','📞','Hubungi'):'',rute,b('selesai','📸','Selesai','good')]:[info,rute,ku&&t.FOTO_ID?b('foto','🖼️','Foto'):''];
   const dua=ku&&jalan?[info,t.STATUS==='TERKENDALA'?b('lanjut','▶️','Lanjut'):b('kendala','⚠️','Kendala'),b('tikor','📍',ada?'Tikor':'Isi tikor'),b('lepas','↩️','Lepas')]:[];
   return `<article class="card kecil ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Shift selesai, serah terima</span>':''}${t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL')?'':`<span class="badge st ${st[1]}">${st[0]}</span>`}</div>
+    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Shift selesai, serah terima</span>':''}${t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL')?'':`<span class="badge st ${st[1]}">${st[0]}</span>`}</div>
     <div class="orang"><span class="nama">${esc(t.NAMA||'(tanpa nama)')}</span><button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)}</button></div>
     ${baris('🏠',lihat?esc(t.ALAMAT||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
     ${!lihat&&al.acuan?baris('🚩',`<span class="dua">${esc(al.acuan)}</span>`):''}
@@ -294,6 +295,12 @@ function kartuPetugas(t){
     ${lihat?`<p class="cat">${esc([cat,t.NO_LAPORAN&&'No. laporan: '+t.NO_LAPORAN].filter(Boolean).join('\n'))}</p>`:''}
     <div class="acts satu">${satu.join('')}</div>${dua.length?`<div class="acts satu dua-b">${dua.join('')}</div>`:''}</article>`;
 }
+const pilJenis = j => `<span class="badge jenis j${esc(j||'0')}">${IKON[j]?IKON[j]+' ':''}${JENIS[j]||'Jenis?'}</span>`;
+// golongan daya PLN; daya di luar daftar ini dipilih manual
+const DAYA1 = [250,450,900,1300,2200,3500,4400,5500,7700,11000,13900,17000,22000], DAYA3 = [3900,6600,10600,13200,16500,23000,33000,41500,53000,66000,82500,105000,131000,147000,164000,197000,233000,279000,329000,414000,526000,630000];
+const faseDaya = d => DAYA1.includes(d)?'1PH':DAYA3.includes(d)?'3PH':'';
+const bisa3 = () => (S.fitur||[]).includes('3PH'); // server lama belum mengenal 3 Phase
+const opsiJenis = v => Object.keys(JENIS).filter(k=>k!=='3PH'||bisa3()).map(k=>`<option value="${k}"${v===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('');
 const xUlang = t => {const n=Math.max(+t.JUMLAH_LAPOR,ulangApkt(t));return n>1?` ${n}×`:''};
 function kartu(t){
   if(S.sess.peran==='PETUGAS')return kartuPetugas(t);
@@ -317,7 +324,7 @@ function kartu(t){
   const tikor=!ada?'<b class="kurang">Tikor kosong</b>':t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor terverifikasi ✅':'Tikor data DIL';
   const tbl=a.filter(Boolean);
   return `<article class="card ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Shift selesai, serah terima</span>':''}${telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
+    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Shift selesai, serah terima</span>':''}${telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
     ${baris('🏠',esc(t.ALAMAT||'Alamat belum ada'))}
@@ -361,7 +368,7 @@ function jendela(judul,isi,ok,fn,cls){ // fn melempar Error bila gagal → pesan
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&mBatal)mBatal()});
 const ringkas = t => `<p class="muted small">${esc(t.NAMA)} · ${esc(t.IDPEL)}<br>${esc(t.ALAMAT)}</p>`;
-const pilihJenis = v => `<label>Jenis<select name="jenis" required><option value="">Pilih jenis</option>${Object.keys(JENIS).map(k=>`<option value="${k}"${v===k?' selected':''}>${JENIS[k]}</option>`).join('')}</select></label>`;
+const pilihJenis = v => `<label>Jenis<select name="jenis" required><option value="">Pilih jenis</option>${opsiJenis(v)}</select></label>`;
 
 const AKSI = {
   rinci:t=>{S.rinci.has(t.NO_TO)?S.rinci.delete(t.NO_TO):S.rinci.add(t.NO_TO);gambar()},
@@ -409,7 +416,7 @@ const AKSI = {
   tutup:t=>jendela('Tutup TO',ringkas(t)+`<label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Pelanggan sudah mengonfirmasi listrik menyala</label>`,'Tutup TO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'TO ditutup'),'good'),
   kembalikan:t=>jendela('Kembalikan ke petugas',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. foto tidak jelas"></label>','Kembalikan',d=>kirim('kembalikan',{no:t.NO_TO,alasan:d.alasan},'TO dikembalikan')),
   batal:t=>jendela('Batalkan TO',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. ternyata belum lunas"></label>','Batalkan TO',d=>kirim('batal',{no:t.NO_TO,alasan:d.alasan},'TO dibatalkan'),'danger'),
-  ubah:t=>jendela('Ubah data',`<label>Nama<input name="nama" value="${esc(t.NAMA)}"></label><label>No. HP (pisahkan dengan /)<input name="hp" value="${esc(t.HP)}"></label><label>Alamat<textarea name="alamat" rows="2">${esc(t.ALAMAT)}</textarea></label><label>Wilayah<input name="wilayah" value="${esc(t.WILAYAH)}"></label><label>Catatan<textarea name="catatan" rows="3">${esc(t.CATATAN)}</textarea></label>`,'Simpan',d=>kirim('ubah',{no:t.NO_TO,data:Object.assign(d,{jenis:t.JENIS,lewatSistem:t.LEWAT_SISTEM===true})},'Data disimpan'))
+  ubah:t=>jendela('Ubah data',`${bisa3()&&(t.JENIS==='1PH'||t.JENIS==='3PH')?`<label>Jenis<select name="jenis">${['1PH','3PH'].map(k=>`<option value="${k}"${t.JENIS===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('')}</select></label>`:''}<label>Nama<input name="nama" value="${esc(t.NAMA)}"></label><label>No. HP (pisahkan dengan /)<input name="hp" value="${esc(t.HP)}"></label><label>Alamat<textarea name="alamat" rows="2">${esc(t.ALAMAT)}</textarea></label><label>Wilayah<input name="wilayah" value="${esc(t.WILAYAH)}"></label><label>Catatan<textarea name="catatan" rows="3">${esc(t.CATATAN)}</textarea></label>`,'Simpan',d=>kirim('ubah',{no:t.NO_TO,data:Object.assign(d,{jenis:d.jenis||t.JENIS,lewatSistem:t.LEWAT_SISTEM===true})},'Data disimpan'))
 };
 function bacaTikor(s){
   s=String(s||'');try{s=decodeURIComponent(s)}catch(e){}
@@ -482,7 +489,8 @@ function lengkapi(r){ // isi yang kosong dari DIL; jenis hanya usulan
   if(d.lat&&d.lng){r.lat=+d.lat;r.lng=+d.lng}
   if(!r.nama)r.nama=d.nama;if(!r.alamat)r.alamat=d.alamat;
   if(!r.wilayah)r.wilayah=PARSER.wilayah(`${d.alamat} ${d.kec}`)||d.kec;
-  if(!r.jenis){if(/\bAM[RI]\b/i.test(`${d.meter} ${d.layanan}`)){r.jenis='AMR';r.lewatSistem=true}else if(d.daya&&d.daya<=5500)r.jenis='1PH'}
+  if(!r.jenis){if(/\bAM[RI]\b/i.test(`${d.meter} ${d.layanan}`)){r.jenis='AMR';r.lewatSistem=true}else r.jenis=faseDaya(d.daya)}
+  if(r.jenis==='3PH'&&!bisa3()){r.jenis='';r.cek.push('Kemungkinan 3 Phase, tetapi server belum diperbarui. Tempel Code.gs terbaru dulu.')}
   return r;
 }
 
@@ -506,7 +514,7 @@ function gambarDraf(){
     <label>Alamat<textarea rows="2" data-d="${i}" data-k="alamat">${esc(r.alamat)}</textarea></label>
     <div class="g2">${f(i,'wilayah','Wilayah')}<label>Waktu lapor<input type="datetime-local" data-d="${i}" data-k="waktu" value="${inputWkt(r.waktu||kini())}"></label></div>
     <label>Catatan<textarea rows="2" data-d="${i}" data-k="catatan">${esc(r.catatan)}</textarea></label>
-    <label>Jenis TO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${Object.keys(JENIS).map(k=>`<option value="${k}"${r.jenis===k?' selected':''}>${JENIS[k]}</option>`).join('')}</select></label>
+    <label>Jenis TO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${opsiJenis(r.jenis)}</select></label>
     ${d?`<p class="muted small">Data DIL: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
     <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.lewatSistem?' checked':''}>Perlu dinormalkan di sistem dulu (AMR/ShunTrip)</label>
     ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}</div>`}).join('')+
@@ -542,7 +550,7 @@ $('btnRekap').onclick=()=>sibuk($('btnRekap'),async()=>{
     const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.total)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Dibatalkan',r.batal]];
     const pt=Object.entries(r.petugas).sort((a,b)=>b[1].selesai-a[1].selesai);
     $('rekap').innerHTML=`<div class="panel"><table>${brs.map(b=>`<tr><td>${b[0]}</td><td><b>${b[1]}</b></td></tr>`).join('')}</table></div>
-      <div class="panel"><h3>Per jenis</h3><table><tr><th>Jenis</th><th>Total</th><th>Tepat waktu</th></tr>${Object.entries(r.jenis).map(([k,v])=>`<tr><td>${esc(JENIS[k]||'Belum dipilih')}</td><td>${v.total}</td><td>${v.tepat} (${pc(v.tepat,v.total)})</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table></div>
+      <div class="panel"><h3>Per jenis</h3><table><tr><th>Jenis</th><th>Total</th><th>Tepat waktu</th></tr>${Object.entries(r.jenis).map(([k,v])=>`<tr><td>${IKON[k]||''} ${esc(JENIS[k]||'Belum dipilih')}</td><td>${v.total}</td><td>${v.tepat} (${pc(v.tepat,v.total)})</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table></div>
       <div class="panel"><h3>Per petugas</h3><table><tr><th>Petugas</th><th>TO</th><th>Selesai</th><th>Tepat</th><th>Rata-rata</th></tr>${pt.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.total}</td><td>${v.selesai}</td><td>${v.tepat}</td><td>${v.selesai?fmtUmur(v.menit/v.selesai):'-'}</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table><p class="muted small">Waktu dihitung sejak pelanggan melapor sampai petugas menandai selesai.</p></div>
       <button class="btn wide" id="rSalin">Salin rekap</button>`;
     $('rSalin').onclick=()=>salin(`*REKAP TO PENORMALAN ${$('rDari').value.split('-').reverse().join('/')} s.d. ${$('rSampai').value.split('-').reverse().join('/')}*\n`+brs.map(b=>`${b[0]}: ${b[1]}`).join('\n'));

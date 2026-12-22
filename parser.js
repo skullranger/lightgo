@@ -123,7 +123,7 @@ const PARSER = (() => {
     const bersih = semua.replace(ID, ' ').replace(NOLAP, ' ');
     r.hp = hp(g('hp', '\n')).concat(hp(bersih)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' / ');
     r.nama = g('nama') || g('pelapor'); r.alamat = g('alamat'); r.catatan = (f.catatan || []).concat(f.lain || []).join('\n');
-    if (g('jenis') && !/^\s*(amr|ami|1\s*(ph|fas|phas))/i.test(g('jenis'))) r.catatan += (r.catatan ? '\n' : '') + 'Meter: ' + g('jenis');
+    if (g('jenis') && !/^\s*(amr|ami|[13][\s-]*(ph|fas|phas))/i.test(g('jenis'))) r.catatan += (r.catatan ? '\n' : '') + 'Meter: ' + g('jenis');
     let sisa = bebas.map(l => satu(l.replace(/^\s*\d{1,2}[.)]\s/, ' ').replace(ID, ' ').replace(NOLAP, ' ').replace(HP, ' ').replace(/[*_]/g, '')).replace(/^[\s\-–,;:/|.]+|[\s\-–,;:/|]+$/g, '')).filter(Boolean);
     if (r.sumber === 'BEBAS') {
       if (sisa.length === 1 && !r.nama) { // satu baris: "Della, Bukit Cinere 142D" atau "Della Jl Durian 21"
@@ -136,7 +136,8 @@ const PARSER = (() => {
     if (sisa.length) r.catatan += (r.catatan ? '\n' : '') + sisa.join('\n');
     r.wilayah = wilayah(r.alamat) || wilayah(semua);
     if (/\b(?:AMR|AMI|AMICON)\b/i.test(semua)) r.jenis = 'AMR';
-    else if (/\b(?:1|satu)\s*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '1PH';
+    else if (/\b(?:3|tiga)[\s-]*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '3PH';
+    else if (/\b(?:1|satu)[\s-]*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '1PH';
     if (r.jenis === 'AMR' || /shun\s*-?t?rip|shunt\s*trip/i.test(semua)) r.lewatSistem = true;
     if (!/^\d{12}$/.test(r.idpel)) r.cek.push('IDPEL harus 12 digit');
     if (!r.hp) r.cek.push('No. HP tidak ditemukan');
