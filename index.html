@@ -42,6 +42,7 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .umur{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
 .badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
+.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .badge.st{margin-left:auto}
 .badge.jenis{color:#fff;background:#57606a;padding:2px 8px}.badge.j1PH{background:#1f6feb}.badge.j3PH{background:#0f766e}.badge.jAMR{background:#7c3aed}
 .badge.warn{background:rgba(227,163,59,.18);color:var(--warn)}.badge.bad{background:rgba(248,102,94,.16);color:var(--danger)}.badge.ok{background:rgba(63,185,80,.15);color:var(--ok)}.badge.info{background:rgba(31,162,224,.16);color:var(--accent)}
@@ -138,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.9 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.10 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -387,13 +388,13 @@ const AKSI = {
   selesai:t=>{
     let foto='';
     jendela('Selesaikan TO',ringkas(t)+(t.JENIS==='AMR'?'<label>Cara penyelesaian<select name="cara"><option value="LOKASI">Datang ke lokasi</option><option value="TELEPON">Dipandu lewat telepon</option></select></label>':'')+
-      '<div id="fWrap"><label>📸 Foto meter menyala<input type="file" id="fFoto" accept="image/*" capture="environment"></label><img id="fPrev" alt="Pratinjau foto" hidden></div><label class="chk"><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Kirim',d=>{
+      '<div id="fWrap"><div class="fjudul">Foto meter menyala</div><div class="pilihfoto"><label class="btn">📸 Kamera<input type="file" id="fFoto" accept="image/*" capture="environment"></label><label class="btn">🖼️ Galeri<input type="file" id="fGaleri" accept="image/*"></label></div><img id="fPrev" alt="Pratinjau foto" hidden></div><label class="chk"><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Kirim',d=>{
       const tel=d.cara==='TELEPON';
       if(tel&&!d.konfirmasi)throw new Error('Untuk penyelesaian lewat telepon, konfirmasi pelanggan wajib dicentang.');
       if(!tel&&!foto)throw new Error('Foto meter wajib dilampirkan.');
       return kirim('selesai',{no:t.NO_TO,cara:tel?'TELEPON':'LOKASI',foto:tel?'':foto,konfirmasi:!!d.konfirmasi},'Terkirim. Menunggu ditutup admin.',120000)},'good');
     const c=document.querySelector('#modal [name=cara]');if(c)c.onchange=()=>{$('fWrap').hidden=c.value==='TELEPON'};
-    $('fFoto').onchange=async e=>{const x=e.target.files[0];foto='';if(!x)return;$('mErr').textContent='';try{foto=await kecilkan(x);$('fPrev').src=foto;$('fPrev').hidden=false}catch(err){$('mErr').textContent='Foto tidak bisa dibaca. Coba ambil ulang.'}};
+    $('fFoto').onchange=$('fGaleri').onchange=async e=>{const x=e.target.files[0];if(!x)return;e.target.value='';foto='';$('fPrev').hidden=true;$('mErr').textContent='';try{foto=await kecilkan(x);$('fPrev').src=foto;$('fPrev').hidden=false}catch(err){$('mErr').textContent='Foto tidak bisa dibaca. Coba foto lain.'}};
   },
   tikor:t=>{
     const lama=t.LAT!==''?[+t.LAT,+t.LNG]:null;let sumber='MANUAL',yakin='';
