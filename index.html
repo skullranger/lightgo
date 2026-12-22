@@ -139,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.18 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.19 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -281,15 +281,17 @@ const bolehTutup = () => adm()||(kantor()&&(S.fitur||[]).includes('TUTUP_PELAYAN
 const bisa3 = () => (S.fitur||[]).includes('3PH'); // server lama belum mengenal 3 Phase
 const opsiJenis = v => Object.keys(JENIS).filter(k=>k!=='3PH'||bisa3()).map(k=>`<option value="${k}"${v===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('');
 const xUlang = t => {const n=Math.max(+t.JUMLAH_LAPOR,ulangApkt(t));return n>1?` ${n}×`:''};
-function kartuTutup(t){ // kesimpulan satu TO; ditekan untuk melihat rinciannya
-  const no=esc(t.NO_TO),st=STATUS[t.STATUS],batal=t.STATUS==='BATAL';
+function kartuTutup(t){ // kesimpulan TO yang selesai atau ditutup; ditekan untuk melihat rinciannya
+  const no=esc(t.NO_TO),st=STATUS[t.STATUS],batal=t.STATUS==='BATAL',siap=t.STATUS==='SELESAI';
+  const b=(act,ik,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${no}"><i>${ik}</i>${txt}</button>`;
   return `<article class="card kecil beres" data-act="rinci" data-no="${no}">
-    <div class="c-top"><span class="badge ${st[1]}">${st[0]}</span>${pilJenis(t.JENIS)}<span class="kanan">${t.FOTO_ID&&(kantor()||milik(t))?`<button class="mini" data-act="foto" data-no="${no}">🖼️ Foto</button>`:''}<button class="mini" data-act="rinci" data-no="${no}" aria-expanded="false" aria-label="Lihat rincian">▼</button></span></div>
+    <div class="c-top"><span class="badge ${st[1]}">${siap&&!kantor()?'⏳ Tunggu ditutup':st[0]}</span>${pilJenis(t.JENIS)}<span class="kanan">${t.FOTO_ID&&(kantor()||milik(t))?`<button class="mini" data-act="foto" data-no="${no}">🖼️ Foto</button>`:''}<button class="mini" data-act="rinci" data-no="${no}" aria-expanded="false" aria-label="Lihat rincian">▼</button></span></div>
     <div class="nama"><b>${esc(t.IDPEL)}</b> ${esc(t.NAMA)}</div>
-    <div class="ket">${batal?`Dibatalkan ${jam(t.TUTUP_WAKTU)}${t.PESAN?' · '+esc(t.PESAN):''}`:`Lapor ${jam(t.WAKTU_LAPOR)} → Nyala ${jam(t.SELESAI_WAKTU)} · <b>${fmtUmur(umur(t))}</b>${t.PETUGAS?' · 👷 '+esc(t.PETUGAS):''}`}</div></article>`;
+    <div class="ket">${batal?`Dibatalkan ${jam(t.TUTUP_WAKTU)}${t.PESAN?' · '+esc(t.PESAN):''}`:`Lapor ${jam(t.WAKTU_LAPOR)} → Nyala ${jam(t.SELESAI_WAKTU)} · <b>${fmtUmur(umur(t))}</b>${t.PETUGAS?' · 👷 '+esc(t.PETUGAS):''}`}</div>${siap&&t.PESAN?`<div class="ket kurang">💬 ${esc(t.PESAN)}</div>`:''}
+    ${siap&&bolehTutup()?`<div class="acts satu">${t.HP?b('hubungi','📞','Hubungi'):''}${b('tutup','✅','Tutup TO','good')}</div>`:''}</article>`;
 }
 function kartu(t){
-  if(!buka(t)&&!S.rinci.has(t.NO_TO))return kartuTutup(t);
+  if((!buka(t)||t.STATUS==='SELESAI')&&!S.rinci.has(t.NO_TO))return kartuTutup(t);
   const kt=kantor(),no=esc(t.NO_TO),ku=milik(t),ada=t.LAT!==''&&t.LNG!=='',d=jrk(t),jalan=t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA',lihat=S.rinci.has(t.NO_TO),al=alamatSingkat(t.ALAMAT),cat=rapikan(t.CATATAN),tm=temuan(t.CATATAN),st=STATUS[t.STATUS]||[t.STATUS,''];
   const b=(act,ik,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${no}"><i>${ik}</i>${txt}</button>`;
   const baris=(ik,isi,cls)=>isi?`<div class="baris ${cls||''}"><i aria-hidden="true">${ik}</i><div>${isi}</div></div>`:'';
@@ -302,7 +304,7 @@ function kartu(t){
   else if(!kt)satu=t.STATUS==='BARU'?[info,rute,b('ambil','✋','Ambil','primary')]:[info,rute,foto];
   else if(t.STATUS==='VERIFIKASI'&&adm())satu=[info,b('verifikasi','✅','Cek lunas','primary')];
   else if(t.STATUS==='SISTEM'&&adm())satu=[info,b('sistem','🖥️','Sudah normal','primary')];
-  else if(t.STATUS==='SELESAI'&&bolehTutup())satu=[info,hub,b('tutup','✅','Cek & tutup','good')];
+  else if(t.STATUS==='SELESAI'&&bolehTutup())satu=[info,hub,b('tutup','✅','Tutup TO','good')];
   else if(turun()&&t.STATUS==='BARU')satu=[info,b('ambil','✋','Ambil','primary'),b('tuntas','✅','Tutup TO','good')];
   else if(turun()&&jalan)satu=[info,hub,b('tuntas','✅','Tutup TO','good')];
   else satu=[info,hub,rute,buka(t)?'':foto];
@@ -422,8 +424,9 @@ const AKSI = {
     if(bisa)pasangFoto(f=>{foto=f});
   },
   tugaskan:t=>jendela('Tunjuk petugas',ringkas(t)+`<label>Petugas<select name="petugas" required><option value="">Pilih petugas</option>${S.petugas.slice().sort((a,b)=>bertugas(b.tim)-bertugas(a.tim)||a.nama.localeCompare(b.nama)).map(p=>`<option value="${esc(p.id)}">${esc(p.nama)} · ${TIM[p.tim]||'tanpa tim'} · ${S.to.filter(x=>x.PETUGAS_ID===p.id&&(x.STATUS==='DIAMBIL'||x.STATUS==='TERKENDALA')).length} TO</option>`).join('')}</select></label>`,'Tunjuk',d=>kirim('tugaskan',{no:t.NO_TO,petugas:d.petugas},'Petugas ditunjuk')),
-  tutup:t=>{jendela('Cek & tutup TO',ringkas(t)+(t.FOTO_ID?'<div class="fjudul">1. Cek foto meter menyala</div><div id="tFoto" class="muted small">Memuat foto…</div>':'<div class="fjudul">1. Tanpa foto, diselesaikan lewat telepon</div>')+`<div class="fjudul">2. Pastikan ke pelanggan</div><label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Pelanggan sudah mengonfirmasi listrik menyala</label>`,'Tutup TO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'TO ditutup'),'good');
-    const w=$('tFoto');if(w)api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`},e=>{w.textContent='Foto gagal dimuat: '+e.message})},
+  tutup:t=>{jendela('Tutup TO',ringkas(t)+(t.FOTO_ID?'<button type="button" class="btn wide" id="tLihat">🖼️ Lihat foto</button><div id="tFoto" class="muted small" hidden></div>':'')+`<label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Listrik pelanggan sudah menyala</label>`,'Tutup TO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'TO ditutup'),'good');
+    const l=$('tLihat'),w=$('tFoto');if(l)l.onclick=()=>{ // foto baru diunduh saat diminta
+      l.hidden=true;w.hidden=false;w.textContent='Memuat foto…';api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`},e=>{w.textContent='Foto gagal dimuat: '+e.message;l.hidden=false})}},
   kembalikan:t=>jendela('Kembalikan ke petugas',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. foto tidak jelas"></label>','Kembalikan',d=>kirim('kembalikan',{no:t.NO_TO,alasan:d.alasan},'TO dikembalikan')),
   batal:t=>jendela('Batalkan TO',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. ternyata belum lunas"></label>','Batalkan TO',d=>kirim('batal',{no:t.NO_TO,alasan:d.alasan},'TO dibatalkan'),'danger'),
   ubah:t=>jendela('Ubah data',`${bisa3()&&(t.JENIS==='1PH'||t.JENIS==='3PH')?`<label>Jenis<select name="jenis">${['1PH','3PH'].map(k=>`<option value="${k}"${t.JENIS===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('')}</select></label>`:''}<label>Nama<input name="nama" value="${esc(t.NAMA)}"></label><label>No. HP (pisahkan dengan /)<input name="hp" value="${esc(t.HP)}"></label><label>Alamat<textarea name="alamat" rows="2">${esc(t.ALAMAT)}</textarea></label><label>Wilayah<input name="wilayah" value="${esc(t.WILAYAH)}"></label><label>Catatan<textarea name="catatan" rows="3">${esc(t.CATATAN)}</textarea></label>`,'Simpan',d=>kirim('ubah',{no:t.NO_TO,data:Object.assign(d,{jenis:d.jenis||t.JENIS,lewatSistem:t.LEWAT_SISTEM===true})},'Data disimpan'))
