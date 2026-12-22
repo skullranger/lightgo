@@ -47,12 +47,14 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .card{padding:16px;margin:14px 0}
 .nama{font-weight:600;margin-top:14px;font-size:17px;line-height:1.3}
 .idpel{font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4px;background:none;border:0;color:var(--text);padding:6px 0;cursor:pointer}
-.alamat{margin-top:8px;line-height:1.55;overflow-wrap:anywhere}
-.temuan{margin-top:12px;font-size:14px;font-weight:600}
-.cat{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.cat p{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
-.cat p.ringkas{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.lagi{background:none;border:0;color:var(--accent);font:inherit;font-size:13.5px;font-weight:600;padding:10px 0;min-height:44px;cursor:pointer}
+.baris{display:flex;gap:10px;margin-top:10px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.baris>i{font-style:normal;flex:none;width:22px;text-align:center}.baris>div{min-width:0;white-space:pre-line}
+.kurang{color:var(--warn)}
+p.cat{margin:0 0 4px;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.btn>i{font-style:normal}
+.acts.besar{display:grid;gap:10px}.acts.besar.n3{grid-template-columns:repeat(3,1fr)}.acts.besar.n2{grid-template-columns:1fr 1fr}
+.acts.besar .btn{flex-direction:column;gap:2px;min-width:0;min-height:68px;padding:8px 4px;font-size:14.5px;font-weight:600}.acts.besar .btn>i{font-size:23px;line-height:1.25}
+.lagi{background:none;border:0;color:var(--accent);font:inherit;font-size:13.5px;font-weight:600;padding:12px 0 8px;min-height:44px;cursor:pointer}
 .meta{color:var(--muted);font-size:13px;line-height:1.5;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
 .note{font-size:13px;line-height:1.5;margin-top:10px;color:var(--warn);white-space:pre-line}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.acts .btn{flex:1 1 auto;min-width:72px}
@@ -116,7 +118,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
   <section id="tab-to" class="tab">
     <div id="stats"></div>
     <div id="chips" class="chips"></div>
-    <div class="row" style="margin-top:0"><input id="cari" type="search" placeholder="Cari nama, IDPEL, alamat" aria-label="Cari TO" style="flex:2 1 160px"><select id="urut" aria-label="Urutan" style="flex:1 1 120px"><option value="prioritas">Mendesak</option><option value="dekat">Terdekat</option></select></div>
+    <div class="row" style="margin-top:0"><input id="cari" type="search" placeholder="Cari nama, IDPEL, alamat" aria-label="Cari TO" style="flex:2 1 160px"><select id="urut" aria-label="Urutan" style="flex:1 1 120px"><option value="prioritas">⏰ Mendesak</option><option value="dekat">📍 Terdekat</option></select></div>
     <div id="daftar"></div>
   </section>
   <section id="tab-rekap" class="tab">
@@ -128,7 +130,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.6 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.7 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -240,8 +242,8 @@ function urutkan(a){
 }
 function chips(){
   const T=S.to;
-  if(!kantor())return [['tim','Untuk tim saya',t=>t.STATUS==='BARU'&&(!S.sess.tim||timTujuan(t)===S.sess.tim)],['saya','TO saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','Semua tersedia',t=>t.STATUS==='BARU'],['lain','Dipegang petugas lain',t=>!milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['riwayat','Selesai 24 jam',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
-  return [['aksi','Perlu tindakan',t=>['VERIFIKASI','SISTEM','SELESAI','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)||serah(t)],['baru','Belum diambil',t=>t.STATUS==='BARU'],['kerja','Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','Semua terbuka',buka],['tutup','Ditutup 24 jam',t=>!buka(t)]];
+  if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'&&(!S.sess.tim||timTujuan(t)===S.sess.tim)],['saya','🛠️ TO saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','📋 Semua',t=>t.STATUS==='BARU'],['lain','👷 Petugas lain',t=>!milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
+  return [['aksi','❗ Perlu tindakan',t=>['VERIFIKASI','SISTEM','SELESAI','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)||serah(t)],['baru','Belum diambil',t=>t.STATUS==='BARU'],['kerja','Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','Semua terbuka',buka],['tutup','Ditutup 24 jam',t=>!buka(t)]];
 }
 
 /* ===== Tampilan TO ===== */
@@ -255,37 +257,49 @@ function temuan(s){ // hal yang perlu disiapkan petugas, supaya tidak tersembuny
 }
 const ulangApkt = t => +(/Laporan Berulang\s*:\s*(\d+)/i.exec(t.CATATAN)||[])[1]||0;
 function kartu(t){
-  const st=STATUS[t.STATUS]||[t.STATUS,''],pet=S.sess.peran==='PETUGAS',pegang=adm()||milik(t),ada=t.LAT!==''&&t.LNG!=='',d=jrk(t);
-  const b=(act,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${esc(t.NO_TO)}">${txt}</button>`;
-  const cat=rapikan(t.CATATAN),pj=cat.length>130||cat.split('\n').length>3,tm=temuan(t.CATATAN),a=[];
-  if(buka(t)&&ada)a.push(`<a class="btn${t.STATUS==='DIAMBIL'&&pet?' primary':''}" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+t.LAT},${+t.LNG}">🧭 Navigasi</a>`);
-  if(buka(t)&&t.HP)a.push(b('hubungi','📞 Hubungi'));
-  if(pet&&t.STATUS==='BARU')a.push(b('ambil','✋ Ambil','primary'));
-  if(pet&&pegang&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'))a.push(b('selesai','✔ Selesai','good'),b('kendala','⚠ Terkendala'));
-  if(pegang&&t.STATUS==='TERKENDALA')a.push(b('lanjut','▶ Lanjutkan'));
-  if((kantor()||milik(t))&&buka(t)&&t.STATUS!=='SELESAI')a.push(b('tikor',ada?'📍 Perbaiki tikor':'📍 Isi tikor'));
-  if(pet&&milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'))a.push(b('lepas','Lepas'));
-  if(adm()){
-    if(t.STATUS==='VERIFIKASI')a.unshift(b('verifikasi','✔ Lunas terverifikasi','primary'));
-    if(t.STATUS==='SISTEM')a.unshift(b('sistem','🖥 Sudah normal di sistem','primary'));
-    if(['BARU','DIAMBIL','TERKENDALA'].includes(t.STATUS))a.push(b('tugaskan',t.PETUGAS?'Ganti petugas':'👷 Tunjuk petugas'));
-    if(t.STATUS==='SELESAI')a.unshift(b('tutup','✔ Tutup TO','good'),b('kembalikan','↩ Kembalikan'));
+  const st=STATUS[t.STATUS]||[t.STATUS,''],pet=S.sess.peran==='PETUGAS',pegang=adm()||milik(t),ada=t.LAT!==''&&t.LNG!=='',d=jrk(t),jalan=t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA';
+  const b=(act,ik,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${esc(t.NO_TO)}"><i>${ik}</i>${txt}</button>`;
+  const baris=(ik,isi,cls)=>isi?`<div class="baris ${cls||''}"><i aria-hidden="true">${ik}</i><div>${isi}</div></div>`:'';
+  const cat=rapikan(t.CATATAN),pj=cat.length>90||cat.split('\n').length>2,lihat=S.rinci.has(t.NO_TO),tm=temuan(t.CATATAN),a=[];
+  const nav=buka(t)&&ada?`<a class="btn${jalan&&pet?' primary':''}" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+t.LAT},${+t.LNG}"><i>🧭</i>${pet?'Rute':'Navigasi'}</a>`:'';
+  const hub=buka(t)&&t.HP?b('hubungi','📞','Hubungi'):'';
+  if(pet){ // urutan tombol mengikuti urutan kerja: hubungi → rute → foto selesai
+    if(t.STATUS==='BARU')a.push(nav,b('ambil','✋','Ambil','primary'));
+    else if(milik(t)&&jalan){
+      a.push(hub,nav,b('selesai','📸','Selesai','good'));
+      if(t.STATUS==='TERKENDALA')a.push(b('lanjut','▶️','Lanjutkan'));
+      a.push(b('kendala','⚠️','Kendala'),b('tikor','📍',ada?'Tikor salah':'Isi tikor'),b('lepas','↩️','Lepas'));
+    }
+  }else{
+    a.push(nav,hub);
+    if(t.STATUS==='TERKENDALA'&&adm())a.push(b('lanjut','▶️','Lanjutkan'));
+    if(buka(t)&&t.STATUS!=='SELESAI')a.push(b('tikor','📍',ada?'Perbaiki tikor':'Isi tikor'));
+    if(adm()){
+      if(t.STATUS==='VERIFIKASI')a.unshift(b('verifikasi','✅','Lunas terverifikasi','primary'));
+      if(t.STATUS==='SISTEM')a.unshift(b('sistem','🖥️','Sudah normal di sistem','primary'));
+      if(t.STATUS==='BARU'||jalan)a.push(b('tugaskan','👷',t.PETUGAS?'Ganti petugas':'Tunjuk petugas'));
+      if(t.STATUS==='SELESAI')a.unshift(b('tutup','✅','Tutup TO','good'),b('kembalikan','↩️','Kembalikan'));
+    }
   }
-  if(t.FOTO_ID&&(kantor()||milik(t)))a.push(b('foto','🖼 Foto'));
-  if(kantor()&&buka(t)){a.push(b('grup','Salin'));if(t.STATUS!=='SELESAI')a.push(b('ubah','Ubah'));if(adm())a.push(b('batal','Batalkan','danger'))}
+  if(t.FOTO_ID&&(kantor()||milik(t)))a.push(b('foto','🖼️','Foto'));
+  if(kantor()&&buka(t)){a.push(b('grup','📋','Salin'));if(t.STATUS!=='SELESAI')a.push(b('ubah','✏️','Ubah'));if(adm())a.push(b('batal','✖️','Batalkan','danger'))}
+  const tikor=!ada?'<b class="kurang">Tikor kosong</b>':t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor terverifikasi ✅':pet?'':'Tikor data DIL';
+  const tbl=a.filter(Boolean);
   return `<article class="card ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang${(n=>n>1?` ${n}×`:'')(Math.max(+t.JUMLAH_LAPOR,ulangApkt(t)))}</span>`:''}${serah(t)?'<span class="badge warn">Shift selesai, serah terima</span>':''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
+    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">🔁 Berulang${(n=>n>1?` ${n}×`:'')(Math.max(+t.JUMLAH_LAPOR,ulangApkt(t)))}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Shift selesai, serah terima</span>':''}${!pet&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${pet&&(t.STATUS==='BARU'||t.STATUS==='DIAMBIL')?'':`<span class="badge st ${st[1]}">${st[0]}</span>`}</div>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
-    <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL">${esc(t.IDPEL)}</button>
-    <div class="alamat">${esc(t.ALAMAT||'Alamat belum ada')}</div>
-    ${tm.length?`<div class="temuan">🔧 ${tm.join(' · ')}</div>`:''}
-    <div class="meta">${[t.WILAYAH,ada?(t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor terverifikasi':'Tikor data DIL'):'Tikor kosong',d<Infinity?fmtJarak(d):''].filter(Boolean).map(esc).join(' · ')}</div>
-    <div class="meta">Lapor ${jam(t.WAKTU_LAPOR)}${t.NO_LAPORAN?' · '+esc(t.NO_LAPORAN):''}${t.STATUS==='BARU'?' · untuk '+TIM[timTujuan(t)]:''}${t.PETUGAS?` · ${esc(t.PETUGAS)}${t.AMBIL_WAKTU?' ('+jam(t.AMBIL_WAKTU)+')':''}`:''}</div>
-    ${t.STATUS==='TERKENDALA'?`<div class="note">Kendala: ${esc(t.KENDALA)}. Rencana ${jam(t.RENCANA)}</div>`:''}
-    ${t.PESAN?`<div class="note">${esc(t.PESAN)}</div>`:''}
-    ${t.SELESAI_WAKTU?`<div class="meta">Selesai ${jam(t.SELESAI_WAKTU)} lewat ${t.CARA_SELESAI==='TELEPON'?'telepon':'kunjungan'}${t.KONFIRMASI===true?' · pelanggan mengonfirmasi menyala':''}</div>`:''}
-    ${cat?`<div class="cat"><p${pj&&!S.rinci.has(t.NO_TO)?' class="ringkas"':''}>${esc(cat)}</p>${pj?b('rinci',S.rinci.has(t.NO_TO)?'Ringkas ▲':'Baca selengkapnya ▼').replace('class="btn "',`class="lagi" aria-expanded="${S.rinci.has(t.NO_TO)}"`):''}</div>`:''}
-    ${a.length?`<div class="acts">${a.join('')}</div>`:''}</article>`;
+    <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
+    ${baris('🏠',esc(t.ALAMAT||'Alamat belum ada'))}
+    ${baris('📍',[esc(t.WILAYAH),d<Infinity?`<b>${fmtJarak(d)}</b>`:'',tikor].filter(Boolean).join(' · '))}
+    ${baris('🔧',tm.length?`<b>${tm.join(' · ')}</b>`:'')}
+    ${baris('🕒',`Lapor ${jam(t.WAKTU_LAPOR)}${kantor()&&t.NO_LAPORAN?' · '+esc(t.NO_LAPORAN):''}${kantor()&&t.STATUS==='BARU'?' · untuk '+TIM[timTujuan(t)]:''}`)}
+    ${t.PETUGAS&&!milik(t)?baris('👷',`${esc(t.PETUGAS)}${t.AMBIL_WAKTU?', ambil '+jam(t.AMBIL_WAKTU):''}`):''}
+    ${t.STATUS==='TERKENDALA'?baris('⚠️',`${esc(t.KENDALA)}. Rencana ${jam(t.RENCANA)}`,'kurang'):''}
+    ${t.PESAN?baris('💬',esc(t.PESAN),'kurang'):''}
+    ${t.SELESAI_WAKTU?baris('✅',`Selesai ${jam(t.SELESAI_WAKTU)} lewat ${t.CARA_SELESAI==='TELEPON'?'telepon':'kunjungan'}${t.KONFIRMASI===true?', pelanggan mengonfirmasi menyala':''}`):''}
+    ${cat&&!pj?baris('📝',esc(cat)):''}
+    ${pj?`<button class="lagi" data-act="rinci" data-no="${esc(t.NO_TO)}" aria-expanded="${lihat}">📝 ${lihat?'Tutup keterangan ▲':'Baca keterangan ▼'}</button>${lihat?`<p class="cat">${esc(cat)}${pet&&t.NO_LAPORAN?'\nNo. laporan: '+esc(t.NO_LAPORAN):''}</p>`:''}`:''}
+    ${tbl.length?`<div class="acts${pet?' besar n'+Math.min(tbl.length,3):''}">${tbl.join('')}</div>`:''}</article>`;
 }
 function gambar(){
   if(!S.sess)return;
@@ -293,12 +307,13 @@ function gambar(){
   $('banner').innerHTML=S.offline?`<div>${esc(S.pesan||'')} ${S.to.length?'Daftar di bawah mungkin belum terbaru.':''}</div>`:'';
   $('btnBunyi').textContent=ls.get('bunyi',true)?'🔔':'🔕';
   const C=chips();if(!C.some(c=>c[0]===S.chip))S.chip=C[0][0];
-  $('chips').innerHTML=C.map(c=>`<button class="chip${c[0]===S.chip?' on':''}" data-chip="${c[0]}">${c[1]} · ${S.to.filter(c[2]).length}</button>`).join('');
+  $('chips').innerHTML=C.map(c=>`<button class="chip${c[0]===S.chip?' on':''}" data-chip="${c[0]}">${c[1]} ${S.to.filter(c[2]).length}</button>`).join('');
   const O=S.to.filter(buka);
   $('stats').innerHTML=kantor()?`<div class="stats">${[['Terbuka',O.length],['Belum diambil',O.filter(t=>t.STATUS==='BARU').length],['Mendekati batas',O.filter(t=>tingkat(t)==='kuning').length,'warn'],['Lewat batas',O.filter(t=>tingkat(t)==='merah').length,'danger']].map(x=>`<div class="stat"><b${x[1]&&x[2]?` style="color:var(--${x[2]})"`:''}>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`:'';
+  $('cari').hidden=!kantor()&&S.to.length<=10&&!$('cari').value;
   const k=$('cari').value.trim().toLowerCase();
   const rows=urutkan(S.to.filter(C.find(c=>c[0]===S.chip)[2]).filter(t=>!k||`${t.NAMA} ${t.IDPEL} ${t.ALAMAT} ${t.NO_LAPORAN} ${t.WILAYAH}`.toLowerCase().includes(k)));
-  $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.':'Tidak ada TO di daftar ini.'}</div>`;
+  $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.<br>Buka 🔔 Baru, lalu tekan ✋ Ambil.':S.chip==='tim'?'👍<br>Belum ada TO baru.':'Tidak ada TO di daftar ini.'}</div>`;
   $('akun').innerHTML=`<table><tr><td>Nama</td><td>${esc(S.sess.nama)}</td></tr><tr><td>Peran</td><td>${esc(S.sess.peran)}${S.sess.tim?' · '+(TIM[S.sess.tim]||''):''}</td></tr>${S.atur.BATAS_MENIT?`<tr><td>Batas waktu</td><td>${+S.atur.BATAS_MENIT} menit sejak lapor</td></tr><tr><td>Jam Timsus</td><td>${esc(S.atur.TIMSUS_MULAI)}–${esc(S.atur.TIMSUS_SELESAI)}</td></tr><tr><td>Jam Tusbung</td><td>${esc(S.atur.TUSBUNG_MULAI)}–${esc(S.atur.TUSBUNG_SELESAI)}</td></tr>`:''}</table>`;
 }
 
@@ -333,7 +348,7 @@ const AKSI = {
   selesai:t=>{
     let foto='';
     jendela('Selesaikan TO',ringkas(t)+(t.JENIS==='AMR'?'<label>Cara penyelesaian<select name="cara"><option value="LOKASI">Datang ke lokasi</option><option value="TELEPON">Dipandu lewat telepon</option></select></label>':'')+
-      '<div id="fWrap"><label>Foto meter menyala<input type="file" id="fFoto" accept="image/*" capture="environment"></label><img id="fPrev" alt="Pratinjau foto" hidden></div><label class="chk"><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Kirim',d=>{
+      '<div id="fWrap"><label>📸 Foto meter menyala<input type="file" id="fFoto" accept="image/*" capture="environment"></label><img id="fPrev" alt="Pratinjau foto" hidden></div><label class="chk"><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Kirim',d=>{
       const tel=d.cara==='TELEPON';
       if(tel&&!d.konfirmasi)throw new Error('Untuk penyelesaian lewat telepon, konfirmasi pelanggan wajib dicentang.');
       if(!tel&&!foto)throw new Error('Foto meter wajib dilampirkan.');
