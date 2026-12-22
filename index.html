@@ -139,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.14 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.15 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -247,10 +247,11 @@ function urutkan(a){
     return (berulang(y)-berulang(x))||new Date(x.WAKTU_LAPOR)-new Date(y.WAKTU_LAPOR);
   });
 }
+const sayaKerja = t => milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA');
 function chips(){
   const T=S.to;
-  if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'],['saya','🛠️ Saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
-  return [['aksi','❗ Perlu tindakan',t=>['VERIFIKASI','SISTEM','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['kerja','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','⚠️ Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','📋 Semua terbuka',buka],['tutup','🗂️ Ditutup 24 jam',t=>!buka(t)]];
+  if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'],['saya','🛠️ Saya',sayaKerja],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
+  return [['aksi','❗ Perlu tindakan',t=>['VERIFIKASI','SISTEM','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],...(T.some(sayaKerja)?[['saya','🙋 Saya',sayaKerja]]:[]),['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['kerja','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','⚠️ Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','📋 Semua terbuka',buka],['tutup','🗂️ Ditutup 24 jam',t=>!buka(t)]];
 }
 
 /* ===== Tampilan TO ===== */
@@ -299,6 +300,7 @@ const pilJenis = j => `<span class="badge jenis j${esc(j||'0')}">${IKON[j]?IKON[
 // golongan daya PLN; daya di luar daftar ini dipilih manual
 const DAYA1 = [250,450,900,1300,2200,3500,4400,5500,7700,11000,13900,17000,22000], DAYA3 = [3900,6600,10600,13200,16500,23000,33000,41500,53000,66000,82500,105000,131000,147000,164000,197000,233000,279000,329000,414000,526000,630000];
 const faseDaya = d => DAYA1.includes(d)?'1PH':DAYA3.includes(d)?'3PH':'';
+const turun = () => adm()&&(S.fitur||[]).includes('ADMIN_LAPANGAN'); // admin ikut mengerjakan TO
 const bolehTutup = () => adm()||(kantor()&&(S.fitur||[]).includes('TUTUP_PELAYANAN')); // server lama: hanya admin
 const bisa3 = () => (S.fitur||[]).includes('3PH'); // server lama belum mengenal 3 Phase
 const opsiJenis = v => Object.keys(JENIS).filter(k=>k!=='3PH'||bisa3()).map(k=>`<option value="${k}"${v===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('');
@@ -318,6 +320,10 @@ function kartu(t){
     if(t.STATUS==='VERIFIKASI')a.unshift(b('verifikasi','✅','Lunas terverifikasi','primary'));
     if(t.STATUS==='SISTEM')a.unshift(b('sistem','🖥️','Sudah normal di sistem','primary'));
     if(t.STATUS==='BARU'||jalan)a.push(b('tugaskan','👷',t.PETUGAS?'Ganti petugas':'Tunjuk petugas'));
+    if(turun()){
+      if(sayaKerja(t)){a.unshift(b('selesai','📸','Selesai','good'));if(t.STATUS==='DIAMBIL')a.push(b('kendala','⚠️','Kendala'));a.push(b('lepas','↩️','Lepas'))}
+      else if(t.STATUS==='BARU'||jalan)a.unshift(t.STATUS==='BARU'?b('ambil','✋','Ambil','primary'):'',b('tuntas','✅','Selesaikan','good'));
+    }
     if(t.STATUS==='SELESAI')a.unshift(b('kembalikan','↩️','Kembalikan'));
   }
   if(t.STATUS==='SELESAI'&&bolehTutup())a.unshift(b('tutup','✅','Cek & tutup','good'));
@@ -336,7 +342,7 @@ function kartu(t){
     ${t.PETUGAS?baris('👷',`${esc(t.PETUGAS)}${t.AMBIL_WAKTU?', ambil '+jam(t.AMBIL_WAKTU):''}`):''}
     ${t.STATUS==='TERKENDALA'?baris('⚠️',`${esc(t.KENDALA)}. Rencana ${jam(t.RENCANA)}`,'kurang'):''}
     ${t.PESAN?baris('💬',esc(t.PESAN),'kurang'):''}
-    ${t.SELESAI_WAKTU?baris('✅',`Selesai ${jam(t.SELESAI_WAKTU)} lewat ${t.CARA_SELESAI==='TELEPON'?'telepon':'kunjungan'}${t.KONFIRMASI===true?', pelanggan mengonfirmasi menyala':''}`):''}
+    ${t.SELESAI_WAKTU?baris('✅',`Selesai ${jam(t.SELESAI_WAKTU)} ${{TELEPON:'lewat telepon',LUAR_APLIKASI:'di luar aplikasi'}[t.CARA_SELESAI]||'lewat kunjungan'}${t.KONFIRMASI===true?', pelanggan mengonfirmasi menyala':''}`):''}
     ${cat&&!pj?baris('📝',esc(cat)):''}
     ${pj?`<button class="lagi" data-act="rinci" data-no="${esc(t.NO_TO)}" aria-expanded="${lihat}">📝 ${lihat?'Tutup keterangan ▲':'Baca keterangan ▼'}</button>${lihat?`<p class="cat">${esc(cat)}</p>`:''}`:''}
     ${tbl.length?`<div class="acts">${tbl.join('')}</div>`:''}</article>`;
@@ -414,6 +420,7 @@ const AKSI = {
   sistem:t=>jendela('Normal di sistem',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah normal di sistem, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
       if(d.hasil==='beres'&&!d.konfirmasi)throw new Error('Centang dulu konfirmasi pelanggan.');
       return kirim('sistem',{no:t.NO_TO,beres:d.hasil==='beres',konfirmasi:!!d.konfirmasi},d.hasil==='beres'?'TO ditutup':'TO masuk ke petugas')})||(document.querySelector('#modal [name=hasil]').onchange=e=>{$('sKonf').hidden=e.target.value!=='beres'}),
+  tuntas:t=>jendela('Selesaikan TO',ringkas(t)+`<p class="muted small">Untuk TO yang sudah dikerjakan di luar aplikasi. TO langsung ditutup.</p><label>Dikerjakan oleh<input name="oleh" required maxlength="60" list="dOleh" autocomplete="off" placeholder="Pilih atau ketik nama" value="${esc(t.PETUGAS)}"></label><datalist id="dOleh">${[...new Set([S.sess.nama,...S.petugas.map(p=>p.nama)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><label>Jam listrik menyala<input type="datetime-local" name="waktu" required value="${inputWkt(kini())}"></label><label class="chk"><input type="checkbox" name="konfirmasi" required>Pelanggan sudah mengonfirmasi listrik menyala</label>`,'Selesaikan & tutup',d=>kirim('tuntas',{no:t.NO_TO,oleh:d.oleh,waktu:dariInput(d.waktu),konfirmasi:!!d.konfirmasi},'TO selesai dan ditutup'),'good'),
   tugaskan:t=>jendela('Tunjuk petugas',ringkas(t)+`<label>Petugas<select name="petugas" required><option value="">Pilih petugas</option>${S.petugas.slice().sort((a,b)=>bertugas(b.tim)-bertugas(a.tim)||a.nama.localeCompare(b.nama)).map(p=>`<option value="${esc(p.id)}">${esc(p.nama)} · ${TIM[p.tim]||'tanpa tim'} · ${S.to.filter(x=>x.PETUGAS_ID===p.id&&(x.STATUS==='DIAMBIL'||x.STATUS==='TERKENDALA')).length} TO</option>`).join('')}</select></label>`,'Tunjuk',d=>kirim('tugaskan',{no:t.NO_TO,petugas:d.petugas},'Petugas ditunjuk')),
   tutup:t=>{jendela('Cek & tutup TO',ringkas(t)+(t.FOTO_ID?'<div class="fjudul">1. Cek foto meter menyala</div><div id="tFoto" class="muted small">Memuat foto…</div>':'<div class="fjudul">1. Tanpa foto, diselesaikan lewat telepon</div>')+`<div class="fjudul">2. Pastikan ke pelanggan</div><label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Pelanggan sudah mengonfirmasi listrik menyala</label>`,'Tutup TO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'TO ditutup'),'good');
     const w=$('tFoto');if(w)api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`},e=>{w.textContent='Foto gagal dimuat: '+e.message})},
@@ -550,7 +557,7 @@ async function kirimDraf(){
 $('btnRekap').onclick=()=>sibuk($('btnRekap'),async()=>{
   try{
     const {rekap:r}=await api('rekap',{dari:$('rDari').value,sampai:$('rSampai').value},90000),pc=(a,b)=>b?`${(a/b*100).toFixed(1).replace('.',',')}%`:'-',bt=+S.atur.BATAS_MENIT||180;
-    const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.total)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Dibatalkan',r.batal]];
+    const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.total)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Selesai di luar aplikasi',r.luar||0],['Dibatalkan',r.batal]];
     const pt=Object.entries(r.petugas).sort((a,b)=>b[1].selesai-a[1].selesai);
     $('rekap').innerHTML=`<div class="panel"><table>${brs.map(b=>`<tr><td>${b[0]}</td><td><b>${b[1]}</b></td></tr>`).join('')}</table></div>
       <div class="panel"><h3>Per jenis</h3><table><tr><th>Jenis</th><th>Total</th><th>Tepat waktu</th></tr>${Object.entries(r.jenis).map(([k,v])=>`<tr><td>${IKON[k]||''} ${esc(JENIS[k]||'Belum dipilih')}</td><td>${v.total}</td><td>${v.tepat} (${pc(v.tepat,v.total)})</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table></div>
