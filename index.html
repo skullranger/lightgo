@@ -43,7 +43,8 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
 .badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .idbesar{font-size:19px;color:var(--text);letter-spacing:.5px}.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.badge.st{margin-left:auto}
+.badge.st{margin-left:auto}.badge.close{background:#1a7f37;color:#fff;padding:2px 9px}
+.beres{cursor:pointer;padding:10px 12px;margin:8px 0}.beres .nama{margin-top:6px}.beres .nama b{font-size:18px;letter-spacing:.4px;font-variant-numeric:tabular-nums;margin-right:4px}.ket{font-size:13px;line-height:1.5;color:var(--muted);margin-top:2px}.ket b{color:var(--text)}.kanan{margin-left:auto;display:flex;gap:6px}.mini{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;font-size:12.5px;min-height:34px;min-width:36px;padding:2px 9px;cursor:pointer}
 .badge.jenis{color:#fff;background:#57606a;padding:2px 8px}.badge.j1PH{background:#1f6feb}.badge.j3PH{background:#0f766e}.badge.jAMR{background:#7c3aed}
 .badge.warn{background:rgba(227,163,59,.18);color:var(--warn)}.badge.bad{background:rgba(248,102,94,.16);color:var(--danger)}.badge.ok{background:rgba(63,185,80,.15);color:var(--ok)}.badge.info{background:rgba(31,162,224,.16);color:var(--accent)}
 .card{padding:14px;margin:12px 0}
@@ -138,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.17 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.18 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -177,7 +178,7 @@ async function sibuk(b,fn){if(b.disabled)return;const t=b.innerHTML;b.disabled=t
 function jarak(a,b,c,d){const x=(d-b)*Math.cos((a+c)*Math.PI/360)*111320,y=(c-a)*110574;return Math.sqrt(x*x+y*y)}
 const fmtJarak = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1).replace('.',',')} km`;
 const JENIS = {'1PH':'1 Phase','3PH':'3 Phase',AMR:'AMR'}, IKON = {'1PH':'⚡','3PH':'⚡⚡⚡',AMR:'📡'}, TIM = {TIMSUS:'Timsus',TUSBUNG:'Tusbung'};
-const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu normal di sistem','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['Ditutup','ok'],BATAL:['Batal','']};
+const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu normal di sistem','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['✅ Sudah close','close'],BATAL:['✖️ Batal','']};
 const KENDALA = ['Pelanggan tidak di tempat','Pagar terkunci','Alamat/tikor tidak ketemu','Kendala teknis (material, SR, meter)','Lainnya'];
 const buka = t => t.STATUS!=='DITUTUP'&&t.STATUS!=='BATAL';
 const adm = () => S.sess&&S.sess.peran==='ADMIN', kantor = () => S.sess&&S.sess.peran!=='PETUGAS';
@@ -195,7 +196,7 @@ async function api(action,data,ms){
   return r;
 }
 async function kirim(action,data,pesan,ms){
-  try{const r=await api(action,data,ms);if(pesan)toast(pesan);await muat();return r}
+  try{const r=await api(action,data,ms);if(['tutup','tuntas','sistem','batal'].includes(action))S.rinci.delete(data.no);if(pesan)toast(pesan);await muat();return r}
   catch(e){if(S.sess)muat().catch(()=>{});throw e}
 }
 let memuat=null,ulang=false;
@@ -280,7 +281,15 @@ const bolehTutup = () => adm()||(kantor()&&(S.fitur||[]).includes('TUTUP_PELAYAN
 const bisa3 = () => (S.fitur||[]).includes('3PH'); // server lama belum mengenal 3 Phase
 const opsiJenis = v => Object.keys(JENIS).filter(k=>k!=='3PH'||bisa3()).map(k=>`<option value="${k}"${v===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('');
 const xUlang = t => {const n=Math.max(+t.JUMLAH_LAPOR,ulangApkt(t));return n>1?` ${n}×`:''};
+function kartuTutup(t){ // kesimpulan satu TO; ditekan untuk melihat rinciannya
+  const no=esc(t.NO_TO),st=STATUS[t.STATUS],batal=t.STATUS==='BATAL';
+  return `<article class="card kecil beres" data-act="rinci" data-no="${no}">
+    <div class="c-top"><span class="badge ${st[1]}">${st[0]}</span>${pilJenis(t.JENIS)}<span class="kanan">${t.FOTO_ID&&(kantor()||milik(t))?`<button class="mini" data-act="foto" data-no="${no}">🖼️ Foto</button>`:''}<button class="mini" data-act="rinci" data-no="${no}" aria-expanded="false" aria-label="Lihat rincian">▼</button></span></div>
+    <div class="nama"><b>${esc(t.IDPEL)}</b> ${esc(t.NAMA)}</div>
+    <div class="ket">${batal?`Dibatalkan ${jam(t.TUTUP_WAKTU)}${t.PESAN?' · '+esc(t.PESAN):''}`:`Lapor ${jam(t.WAKTU_LAPOR)} → Nyala ${jam(t.SELESAI_WAKTU)} · <b>${fmtUmur(umur(t))}</b>${t.PETUGAS?' · 👷 '+esc(t.PETUGAS):''}`}</div></article>`;
+}
 function kartu(t){
+  if(!buka(t)&&!S.rinci.has(t.NO_TO))return kartuTutup(t);
   const kt=kantor(),no=esc(t.NO_TO),ku=milik(t),ada=t.LAT!==''&&t.LNG!=='',d=jrk(t),jalan=t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA',lihat=S.rinci.has(t.NO_TO),al=alamatSingkat(t.ALAMAT),cat=rapikan(t.CATATAN),tm=temuan(t.CATATAN),st=STATUS[t.STATUS]||[t.STATUS,''];
   const b=(act,ik,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${no}"><i>${ik}</i>${txt}</button>`;
   const baris=(ik,isi,cls)=>isi?`<div class="baris ${cls||''}"><i aria-hidden="true">${ik}</i><div>${isi}</div></div>`:'';
@@ -308,9 +317,9 @@ function kartu(t){
       adm()&&buka(t)?b('batal','✖️','Batalkan','danger'):''].filter(x=>x&&!ada1.includes(x));
   }
   const beres=t.SELESAI_WAKTU?`Selesai ${jam(t.SELESAI_WAKTU)}`+(kt?` ${{TELEPON:'lewat telepon',LUAR_APLIKASI:''}[t.CARA_SELESAI]??'lewat kunjungan'}`.trimEnd():''):'';
-  const cap=kt?!!$('cari').value.trim()||['VERIFIKASI','SISTEM','TERKENDALA','BATAL'].includes(t.STATUS):!(t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL'));
+  const cap=kt?!buka(t)||!!$('cari').value.trim()||['VERIFIKASI','SISTEM','TERKENDALA','BATAL'].includes(t.STATUS):!(t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL'));
   return `<article class="card kecil ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${kt&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${cap?`<span class="badge st ${st[1]}">${st[0]}</span>`:''}</div>
+    <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${kt&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${cap?`<span class="badge st ${st[1]}">${!kt&&t.STATUS==='SELESAI'?'⏳ Tunggu ditutup':st[0]}</span>`:''}</div>
     <button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',lihat?esc(tanpaAcuan(t.ALAMAT)||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
@@ -340,7 +349,7 @@ function gambar(){
   $('btnUrut').hidden=kt;$('btnUrut').textContent=$('btnUrut2').textContent=$('urut').value==='dekat'?'📍':'⏰';
   // kantor: pencarian mencakup semua tab; yang menunggu tindakan admin dan TO milik sendiri di atas
   const dulu=t=>kt&&(t.STATUS==='VERIFIKASI'||t.STATUS==='SISTEM'||sayaKerja(t))?1:0;
-  const rows=urutkan(S.to.filter(kt&&k?()=>true:C.find(c=>c[0]===S.chip)[2]).filter(t=>!k||`${t.NAMA} ${t.IDPEL} ${t.ALAMAT} ${t.NO_LAPORAN} ${t.WILAYAH}`.toLowerCase().includes(k))).sort((a,b)=>dulu(b)-dulu(a));
+  const rows=urutkan(S.to.filter(kt&&k?()=>true:C.find(c=>c[0]===S.chip)[2]).filter(t=>!k||`${t.NAMA} ${t.IDPEL} ${t.ALAMAT} ${t.NO_LAPORAN} ${t.WILAYAH}`.toLowerCase().includes(k))).sort((a,b)=>dulu(b)-dulu(a)||(!buka(a)&&!buka(b)?new Date(b.TUTUP_WAKTU)-new Date(a.TUTUP_WAKTU):0));
   $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.<br>Buka 🔔 Baru, lalu tekan ✋ Ambil.':S.chip==='tim'?'👍<br>Semua TO sudah diambil.':'Tidak ada TO di daftar ini.'}</div>`;
   $('akun').innerHTML=`<table><tr><td>Nama</td><td>${esc(S.sess.nama)}</td></tr><tr><td>Peran</td><td>${esc(S.sess.peran)}${S.sess.tim?' · '+(TIM[S.sess.tim]||''):''}</td></tr>${S.atur.BATAS_MENIT?`<tr><td>Batas waktu</td><td>${+S.atur.BATAS_MENIT} menit sejak lapor</td></tr><tr><td>Jam Timsus</td><td>${esc(S.atur.TIMSUS_MULAI)}–${esc(S.atur.TIMSUS_SELESAI)}</td></tr><tr><td>Jam Tusbung</td><td>${esc(S.atur.TUSBUNG_MULAI)}–${esc(S.atur.TUSBUNG_SELESAI)}</td></tr>`:''}</table>`;
 }
