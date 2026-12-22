@@ -38,17 +38,24 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .panel,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
 .panel h3{margin:0 0 8px;font-size:15px}
 .card.kuning{border-color:var(--warn)}.card.merah{border-color:var(--danger)}
-.c-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.c-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .umur{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
-.badge{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
+.badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .badge.st{margin-left:auto}
 .badge.warn{background:rgba(227,163,59,.18);color:var(--warn)}.badge.bad{background:rgba(248,102,94,.16);color:var(--danger)}.badge.ok{background:rgba(63,185,80,.15);color:var(--ok)}.badge.info{background:rgba(31,162,224,.16);color:var(--accent)}
-.nama{font-weight:600;margin-top:6px;font-size:16px}
-.idpel{font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4px;background:none;border:0;color:var(--text);padding:4px 0;cursor:pointer}
-.meta{color:var(--muted);font-size:13px;margin-top:3px;white-space:pre-line;overflow-wrap:anywhere}
-.note{font-size:13px;margin-top:6px;color:var(--warn);white-space:pre-line}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{flex:1 1 auto;min-width:72px}
+.card{padding:16px;margin:14px 0}
+.nama{font-weight:600;margin-top:14px;font-size:17px;line-height:1.3}
+.idpel{font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4px;background:none;border:0;color:var(--text);padding:6px 0;cursor:pointer}
+.alamat{margin-top:8px;line-height:1.55;overflow-wrap:anywhere}
+.temuan{margin-top:12px;font-size:14px;font-weight:600}
+.cat{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.cat p{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.cat p.ringkas{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lagi{background:none;border:0;color:var(--accent);font:inherit;font-size:13.5px;font-weight:600;padding:10px 0;min-height:44px;cursor:pointer}
+.meta{color:var(--muted);font-size:13px;line-height:1.5;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
+.note{font-size:13px;line-height:1.5;margin-top:10px;color:var(--warn);white-space:pre-line}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.acts .btn{flex:1 1 auto;min-width:72px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chip{white-space:nowrap;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:9px 13px;font:inherit;font-size:13.5px;color:var(--text);cursor:pointer}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-t);font-weight:600}
@@ -121,7 +128,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.5 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.6 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -139,7 +146,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
 const API_URL = 'https://script.google.com/macros/s/AKfycbybSGQQBmiSNwkzmrRc7gbjDnP3ZNqNO4_JZ69ipxz40xmx5HvLZadwxNyrxS95JbV1/exec'; // URL Web App Apps Script LightGo
 
 const POLL_MS = 45000;
-const S = {sess:null,to:[],atur:{},petugas:[],rev:'',selisih:0,pos:null,chip:'',draf:[],offline:false,siap:false,tahu:new Set()};
+const S = {sess:null,to:[],atur:{},petugas:[],rev:'',selisih:0,pos:null,chip:'',draf:[],offline:false,siap:false,tahu:new Set(),rinci:new Set()};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = { // awalan "lightgo_" supaya tidak bercampur dengan GERCEP di alamat hosting yang sama
@@ -238,10 +245,19 @@ function chips(){
 }
 
 /* ===== Tampilan TO ===== */
+/* Keterangan APKT sering panjang dan berulang. Yang diringkas hanya tampilannya, data aslinya tetap utuh. */
+function rapikan(s){
+  const l=String(s||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^(Durasi|Laporan Berulang)\s*:/i.test(x)); // durasi dan jumlah berulang sudah tampil di atas kartu
+  return l.filter((x,i)=>!l.some((y,j)=>j!==i&&y.startsWith(x)&&(y.length>x.length||j<i))).join('\n');
+}
+function temuan(s){ // hal yang perlu disiapkan petugas, supaya tidak tersembunyi di keterangan yang diringkas
+  return [[/(?:kabel\s*)?\bSR\b\s*(?:di\s*)?(?:putus|potong)/i,'Kabel SR diputus'],[/(?:kwh|meter)\s*(?:meter\s*)?(?:di\s*)?segel/i,'kWh disegel'],[/(?:kwh|meter)\s*(?:meter\s*)?mekanik/i,'Meter mekanik']].filter(x=>x[0].test(s||'')).map(x=>x[1]);
+}
+const ulangApkt = t => +(/Laporan Berulang\s*:\s*(\d+)/i.exec(t.CATATAN)||[])[1]||0;
 function kartu(t){
   const st=STATUS[t.STATUS]||[t.STATUS,''],pet=S.sess.peran==='PETUGAS',pegang=adm()||milik(t),ada=t.LAT!==''&&t.LNG!=='',d=jrk(t);
   const b=(act,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${esc(t.NO_TO)}">${txt}</button>`;
-  const a=[];
+  const cat=rapikan(t.CATATAN),pj=cat.length>130||cat.split('\n').length>3,tm=temuan(t.CATATAN),a=[];
   if(buka(t)&&ada)a.push(`<a class="btn${t.STATUS==='DIAMBIL'&&pet?' primary':''}" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+t.LAT},${+t.LNG}">🧭 Navigasi</a>`);
   if(buka(t)&&t.HP)a.push(b('hubungi','📞 Hubungi'));
   if(pet&&t.STATUS==='BARU')a.push(b('ambil','✋ Ambil','primary'));
@@ -258,16 +274,17 @@ function kartu(t){
   if(t.FOTO_ID&&(kantor()||milik(t)))a.push(b('foto','🖼 Foto'));
   if(kantor()&&buka(t)){a.push(b('grup','Salin'));if(t.STATUS!=='SELESAI')a.push(b('ubah','Ubah'));if(adm())a.push(b('batal','Batalkan','danger'))}
   return `<article class="card ${buka(t)?tingkat(t):''}">
-    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang${+t.JUMLAH_LAPOR>1?` ${+t.JUMLAH_LAPOR}×`:''}</span>`:''}${serah(t)?'<span class="badge warn">Shift selesai, serah terima</span>':''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
+    <div class="c-top"><span class="umur">${fmtUmur(umur(t))}</span><span class="badge">${JENIS[t.JENIS]||'Jenis?'}</span>${berulang(t)?`<span class="badge bad">Berulang${(n=>n>1?` ${n}×`:'')(Math.max(+t.JUMLAH_LAPOR,ulangApkt(t)))}</span>`:''}${serah(t)?'<span class="badge warn">Shift selesai, serah terima</span>':''}${telatAmbil(t)?'<span class="badge bad">Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL">${esc(t.IDPEL)}</button>
-    <div>${esc(t.ALAMAT||'Alamat belum ada')}</div>
+    <div class="alamat">${esc(t.ALAMAT||'Alamat belum ada')}</div>
+    ${tm.length?`<div class="temuan">🔧 ${tm.join(' · ')}</div>`:''}
     <div class="meta">${[t.WILAYAH,ada?(t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor terverifikasi':'Tikor data DIL'):'Tikor kosong',d<Infinity?fmtJarak(d):''].filter(Boolean).map(esc).join(' · ')}</div>
     <div class="meta">Lapor ${jam(t.WAKTU_LAPOR)}${t.NO_LAPORAN?' · '+esc(t.NO_LAPORAN):''}${t.STATUS==='BARU'?' · untuk '+TIM[timTujuan(t)]:''}${t.PETUGAS?` · ${esc(t.PETUGAS)}${t.AMBIL_WAKTU?' ('+jam(t.AMBIL_WAKTU)+')':''}`:''}</div>
-    ${t.CATATAN?`<div class="meta">${esc(t.CATATAN)}</div>`:''}
     ${t.STATUS==='TERKENDALA'?`<div class="note">Kendala: ${esc(t.KENDALA)}. Rencana ${jam(t.RENCANA)}</div>`:''}
     ${t.PESAN?`<div class="note">${esc(t.PESAN)}</div>`:''}
     ${t.SELESAI_WAKTU?`<div class="meta">Selesai ${jam(t.SELESAI_WAKTU)} lewat ${t.CARA_SELESAI==='TELEPON'?'telepon':'kunjungan'}${t.KONFIRMASI===true?' · pelanggan mengonfirmasi menyala':''}</div>`:''}
+    ${cat?`<div class="cat"><p${pj&&!S.rinci.has(t.NO_TO)?' class="ringkas"':''}>${esc(cat)}</p>${pj?b('rinci',S.rinci.has(t.NO_TO)?'Ringkas ▲':'Baca selengkapnya ▼').replace('class="btn "',`class="lagi" aria-expanded="${S.rinci.has(t.NO_TO)}"`):''}</div>`:''}
     ${a.length?`<div class="acts">${a.join('')}</div>`:''}</article>`;
 }
 function gambar(){
@@ -300,6 +317,7 @@ const ringkas = t => `<p class="muted small">${esc(t.NAMA)} · ${esc(t.IDPEL)}<b
 const pilihJenis = v => `<label>Jenis<select name="jenis" required><option value="">Pilih jenis</option>${Object.keys(JENIS).map(k=>`<option value="${k}"${v===k?' selected':''}>${JENIS[k]}</option>`).join('')}</select></label>`;
 
 const AKSI = {
+  rinci:t=>{S.rinci.has(t.NO_TO)?S.rinci.delete(t.NO_TO):S.rinci.add(t.NO_TO);gambar()},
   salinid:t=>salin(t.IDPEL),
   grup:t=>salin(teksGrup(t)),
   hubungi:t=>{
