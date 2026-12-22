@@ -42,20 +42,19 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .umur{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
 .badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
-.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.idbesar{font-size:19px;color:var(--text);letter-spacing:.5px}.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .badge.st{margin-left:auto}
 .badge.jenis{color:#fff;background:#57606a;padding:2px 8px}.badge.j1PH{background:#1f6feb}.badge.j3PH{background:#0f766e}.badge.jAMR{background:#7c3aed}
 .badge.warn{background:rgba(227,163,59,.18);color:var(--warn)}.badge.bad{background:rgba(248,102,94,.16);color:var(--danger)}.badge.ok{background:rgba(63,185,80,.15);color:var(--ok)}.badge.info{background:rgba(31,162,224,.16);color:var(--accent)}
 .card{padding:14px;margin:12px 0}
-.nama{font-weight:600;margin-top:10px;font-size:17px;line-height:1.3}
-.idpel{font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4px;background:none;border:0;color:var(--text);padding:6px 0;cursor:pointer}
+.nama{font-weight:500;font-size:15.5px;line-height:1.3}
+.idpel{display:block;font:inherit;font-weight:700;font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:.5px;background:none;border:0;color:var(--text);padding:8px 0 2px;text-align:left;cursor:pointer}.idpel span{font-size:15px}
 .baris{display:flex;gap:10px;margin-top:6px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
 .baris>i{font-style:normal;flex:none;width:22px;text-align:center}.baris>div{min-width:0;white-space:pre-line}
 .kurang{color:var(--warn)}
 p.cat{margin:0 0 4px;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .btn>i{font-style:normal}
-.orang{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;margin-top:6px}
-.kecil{padding:12px;margin:10px 0}.kecil .nama{margin:0;font-size:16px}.kecil .idpel{font-size:13px;color:var(--muted);padding:5px 0}
+.kecil{padding:12px;margin:10px 0}.kecil .nama{font-size:15px}.kecil .idpel{padding:6px 0 1px}
 .kecil .baris{margin-top:4px;gap:8px;font-size:14px;line-height:1.4}.kecil .baris>i{width:20px}.kecil .redup{font-size:13px;color:var(--muted)}.redup b:not(.kurang){color:var(--text)}
 .dua{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kecil p.cat{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
@@ -140,7 +139,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.13 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.14 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -283,7 +282,8 @@ function kartuPetugas(t){
   const dua=ku&&jalan?[info,t.STATUS==='TERKENDALA'?b('lanjut','▶️','Lanjut'):b('kendala','⚠️','Kendala'),b('tikor','📍',ada?'Tikor':'Isi tikor'),b('lepas','↩️','Lepas')]:[];
   return `<article class="card kecil ${buka(t)?tingkat(t):''}">
     <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL')?'':`<span class="badge st ${st[1]}">${st[0]}</span>`}</div>
-    <div class="orang"><span class="nama">${esc(t.NAMA||'(tanpa nama)')}</span><button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)}</button></div>
+    <button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
+    <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',lihat?esc(t.ALAMAT||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
     ${!lihat&&al.acuan?baris('🚩',`<span class="dua">${esc(al.acuan)}</span>`):''}
     ${tm.length?baris('🔧',`<b>${tm.join(' · ')}</b>`):''}
@@ -327,8 +327,8 @@ function kartu(t){
   const tbl=a.filter(Boolean);
   return `<article class="card ${buka(t)?tingkat(t):''}">
     <div class="c-top"><span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}<span class="badge st ${st[1]}">${st[0]}</span></div>
-    <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     <button class="idpel" data-act="salinid" data-no="${esc(t.NO_TO)}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
+    <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',esc(t.ALAMAT||'Alamat belum ada'))}
     ${baris('📍',[esc(t.WILAYAH),d<Infinity?`<b>${fmtJarak(d)}</b>`:'',tikor].filter(Boolean).join(' · '))}
     ${baris('🔧',tm.length?`<b>${tm.join(' · ')}</b>`:'')}
@@ -369,7 +369,7 @@ function jendela(judul,isi,ok,fn,cls){ // fn melempar Error bila gagal → pesan
   $('modal').classList.add('show');
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&mBatal)mBatal()});
-const ringkas = t => `<p class="muted small">${esc(t.NAMA)} · ${esc(t.IDPEL)}<br>${esc(t.ALAMAT)}</p>`;
+const ringkas = t => `<p class="muted small"><b class="idbesar">${esc(t.IDPEL)}</b><br>${esc(t.NAMA)}<br>${esc(t.ALAMAT)}</p>`;
 const pilihJenis = v => `<label>Jenis<select name="jenis" required><option value="">Pilih jenis</option>${opsiJenis(v)}</select></label>`;
 
 const AKSI = {
