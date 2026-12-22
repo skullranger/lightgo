@@ -140,7 +140,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.11 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.12 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -252,7 +252,7 @@ function urutkan(a){
 }
 function chips(){
   const T=S.to;
-  if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'&&(!S.sess.tim||timTujuan(t)===S.sess.tim)],['saya','🛠️ Saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
+  if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'],['saya','🛠️ Saya',t=>milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
   return [['aksi','❗ Perlu tindakan',t=>['VERIFIKASI','SISTEM','TERKENDALA'].includes(t.STATUS)||telatAmbil(t)||serah(t)],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['kerja','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'],['kendala','⚠️ Terkendala',t=>t.STATUS==='TERKENDALA'],['semua','📋 Semua terbuka',buka],['tutup','🗂️ Ditutup 24 jam',t=>!buka(t)]];
 }
 
@@ -289,7 +289,7 @@ function kartuPetugas(t){
     ${baris('🏠',lihat?esc(t.ALAMAT||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
     ${!lihat&&al.acuan?baris('🚩',`<span class="dua">${esc(al.acuan)}</span>`):''}
     ${tm.length?baris('🔧',`<b>${tm.join(' · ')}</b>`):''}
-    ${baris('📍',[esc(t.WILAYAH),d<Infinity?`<b>${fmtJarak(d)}</b>`:'',ada?(t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor ✅':''):'<b class="kurang">Tikor kosong</b>',`Lapor ${jam(t.WAKTU_LAPOR)}`].filter(Boolean).join(' · '),'redup')}
+    ${baris('📍',[esc(t.WILAYAH),d<Infinity?`<b>${fmtJarak(d)}</b>`:'',ada?(t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor ✅':''):'<b class="kurang">Tikor kosong</b>',`Lapor ${jam(t.WAKTU_LAPOR)}`,t.STATUS==='BARU'&&S.sess.tim&&timTujuan(t)!==S.sess.tim?'Giliran '+TIM[timTujuan(t)]:''].filter(Boolean).join(' · '),'redup')}
     ${t.PETUGAS&&!ku?baris('👷',esc(t.PETUGAS)):''}
     ${t.STATUS==='TERKENDALA'?baris('⚠️',`${esc(t.KENDALA)}. Rencana ${jam(t.RENCANA)}`,'kurang'):''}
     ${t.PESAN?baris('💬',esc(t.PESAN),'kurang'):''}
@@ -356,7 +356,7 @@ function gambar(){
   $('cari').hidden=!kantor()&&S.to.length<=10&&!$('cari').value;$('urut').hidden=!kantor();$('btnUrut').hidden=kantor();$('btnUrut').textContent=$('urut').value==='dekat'?'📍':'⏰';
   const k=$('cari').value.trim().toLowerCase();
   const rows=urutkan(S.to.filter(C.find(c=>c[0]===S.chip)[2]).filter(t=>!k||`${t.NAMA} ${t.IDPEL} ${t.ALAMAT} ${t.NO_LAPORAN} ${t.WILAYAH}`.toLowerCase().includes(k)));
-  $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.<br>Buka 🔔 Baru, lalu tekan ✋ Ambil.':S.chip==='tim'?'👍<br>Belum ada TO baru.':'Tidak ada TO di daftar ini.'}</div>`;
+  $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.<br>Buka 🔔 Baru, lalu tekan ✋ Ambil.':S.chip==='tim'?'👍<br>Semua TO sudah diambil.':'Tidak ada TO di daftar ini.'}</div>`;
   $('akun').innerHTML=`<table><tr><td>Nama</td><td>${esc(S.sess.nama)}</td></tr><tr><td>Peran</td><td>${esc(S.sess.peran)}${S.sess.tim?' · '+(TIM[S.sess.tim]||''):''}</td></tr>${S.atur.BATAS_MENIT?`<tr><td>Batas waktu</td><td>${+S.atur.BATAS_MENIT} menit sejak lapor</td></tr><tr><td>Jam Timsus</td><td>${esc(S.atur.TIMSUS_MULAI)}–${esc(S.atur.TIMSUS_SELESAI)}</td></tr><tr><td>Jam Tusbung</td><td>${esc(S.atur.TUSBUNG_MULAI)}–${esc(S.atur.TUSBUNG_SELESAI)}</td></tr>`:''}</table>`;
 }
 
