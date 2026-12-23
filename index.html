@@ -95,6 +95,16 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
 #gKode{font:600 22px ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:2px;text-transform:uppercase;margin:8px 0 12px}
 .wide{width:100%}
 #gMsg{margin-top:14px;text-align:center;min-height:20px}
+@media(min-width:1000px){ /* desktop: menu di kiri, TO berjajar memenuhi lebar layar */
+body{padding-left:84px}.bar{max-width:1800px;padding:10px 24px}main{max-width:1800px;padding:14px 24px 32px}
+nav{top:0;right:auto;width:84px;flex-direction:column;justify-content:center;gap:6px;border-top:0;border-right:1px solid var(--line);padding:0 6px}nav button{flex:none;padding:12px 0;border-radius:12px}nav button:hover{background:var(--card2)}nav button.active{background:var(--card2)}
+#tab-to.active{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}#tab-to>*{flex:1 0 100%;min-width:0}#tab-to>#chips{flex:1 1 560px;max-width:960px;padding-bottom:2px}#tab-to>#awas{flex:0 1 auto;margin-left:auto}#ruteBar:empty{display:none}#ruteBar .btn{width:auto;margin-top:12px}
+#barisCari input{max-width:520px}
+#daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;margin-top:12px}#draf{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#draf .card{flex:0 1 560px;min-width:400px}#draf>p{flex:1 0 100%;text-align:center;margin:0}#draf .btn.wide{max-width:560px}#daftar:has([aria-expanded=true]){align-items:start}#daftar .card,#draf .card{margin:0}#daftar>.empty{grid-column:1/-1}
+#daftar .card{display:flex;flex-direction:column}#daftar .acts.satu:not(.dua-b){margin-top:auto;padding-top:10px}
+#tab-input>.panel,#hasil,#tab-rekap>.panel,#tab-akun{max-width:860px;margin-left:auto;margin-right:auto}
+#rekap{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:12px;max-width:1300px;margin:0 auto}#rekap:empty{display:none}#rekap .panel{margin:0}#rekap .panel:first-child{grid-row:span 2}#rekap .btn{grid-column:1/-1;max-width:420px;justify-self:center}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -143,7 +153,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.24 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.25 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
