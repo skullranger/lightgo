@@ -1,5 +1,5 @@
 /* Pemisah laporan: teks tempelan (Copy APKT / pesan grup / format bebas) → daftar laporan.
-   Semua hasil tetap dicek admin sebelum menjadi TO. */
+   Semua hasil tetap dicek admin sebelum menjadi WO. */
 'use strict';
 const PARSER = (() => {
   const WILAYAH = [ // dicari di alamat, urutan dari yang paling spesifik
@@ -18,7 +18,7 @@ const PARSER = (() => {
     ['pelapor', /^(?:nama\s*)?pelapor/i],
     ['hp', /^(?:(?:no(?:mor|\.)?\s*)?(?:hp|h\.p|telp(?:on)?|tlp|telepon|wa|whatsapp|handphone|kontak|cp)\.?(?:\s*(?:pelanggan|pelapor|aktif|\/\s*wa))*)/i],
     ['alamat', /^(?:alamat(?:\s*(?:pelanggan|pelapor|lengkap|rumah))?|almt|lokasi)/i],
-    ['jenis', /^(?:jenis\s*(?:meter|kwh|to)|tipe\s*meter|kwh\s*meter|meter)/i],
+    ['jenis', /^(?:jenis\s*(?:meter|kwh|to|wo)|tipe\s*meter|kwh\s*meter|meter)/i],
     ['catatan', /^(?:keterangan(?:\s*lokasi)?|ket|catatan|note|uraian|permasalahan|keluhan|isi\s*(?:laporan|keluhan)|deskripsi|detail(?:\s*(?:laporan|keluhan))?|patokan)/i]
   ];
   const JUDUL = /laporan\s+keluhan|mohon\s+(?:di\s*)?(?:informasi|info|bantu|tindak)|^\s*\[\d{1,2}[.:]\d{2}(?:[.:]\d{2})?,\s*\d{1,2}\/\d{1,2}\/\d{2,4}\]/i;

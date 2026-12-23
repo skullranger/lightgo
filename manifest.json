@@ -1,7 +1,7 @@
 {
   "name": "LightGo - Penormalan listrik pelanggan",
   "short_name": "LightGo",
-  "description": "Antrean TO penormalan pelanggan PLN UP3 Ciputat",
+  "description": "Antrean WO penormalan pelanggan PLN UP3 Ciputat",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
