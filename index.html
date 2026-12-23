@@ -143,7 +143,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.23 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.24 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -215,7 +215,7 @@ async function muat1(){
     const r=await api('list',{rev:S.rev});
     S.selisih=new Date(r.now).getTime()-Date.now();S.offline=false;
     if(!r.same){
-      S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.rev=r.rev;
+      S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.gercep=r.gercep;S.rev=r.rev;
       ls.set('cache',{to:S.to,atur:S.atur});
     }
     const kini1=S.to.filter(utkSaya),b=S.siap?kini1.filter(t=>!S.tahu.has(t.NO_TO)):[];
@@ -566,13 +566,27 @@ const dikirim=new Set();  // satu TO dikirim sekali per versi data, supaya dua b
 let menyamakan=false;
 const tanpaTikor = () => S.to.filter(t=>buka(t)&&t.LAT===''&&/^\d{12}$/.test(t.IDPEL));
 const calonTikor = () => kantor()&&(S.fitur||[]).includes('ISI_TIKOR')?S.to.filter(t=>buka(t)&&t.TIKOR_SUMBER!=='TERVERIFIKASI'&&/^\d{12}$/.test(t.IDPEL)):tanpaTikor();
+const dariServer = () => (S.fitur||[]).includes('GERCEP_SERVER'); // server LightGo sudah membaca data GERCEP sendiri
+const SEBAB={x:'tidak ada di data GERCEP',k:'di GERCEP juga kosong',l:'di GERCEP di luar wilayah'},diminta=new Set();
+async function mintaTikor(){ // TO baru: minta server mengecek sekarang, tidak menunggu 5 menit
+  const g=S.gercep||{no:{}},b=S.to.filter(t=>buka(t)&&t.TIKOR_SUMBER!=='TERVERIFIKASI'&&/^\d{12}$/.test(t.IDPEL)&&g.no[t.NO_TO]===undefined&&!diminta.has(t.NO_TO));
+  if(!b.length||menyamakan)return;
+  menyamakan=true;b.forEach(t=>diminta.add(t.NO_TO));
+  try{await api('mintaGercep',{},120000);menyamakan=false;await muat()}catch(e){}finally{menyamakan=false} // gagal: server mengecek sendiri tiap 5 menit
+}
 function ketTikor(){ // sebab TO masih tanpa tikor
   const k=tanpaTikor(),g={};if(!k.length)return '';
+  if(kantor()&&dariServer()){
+    const s=S.gercep||{no:{}};if(s.galat)return `📍 ${k.length} TO tanpa tikor. ${s.galat}`;
+    k.forEach(t=>{const x=SEBAB[s.no[t.NO_TO]]||'sedang dicek di GERCEP';g[x]=(g[x]||0)+1});
+    return `📍 TO tanpa tikor: ${Object.entries(g).map(([x,n])=>`${n} ${x}`).join(', ')}.`;
+  }
   if(sebabDil)return `📍 ${k.length} TO tanpa tikor. ${sebabDil}`;
   k.forEach(t=>{const x=(hasilDil.get(t.IDPEL)||{}).sebab||'sedang dicek di GERCEP';g[x]=(g[x]||0)+1});
   return `📍 TO tanpa tikor: ${Object.entries(g).map(([x,n])=>`${n} ${x}`).join(', ')}.`;
 }
 async function samakanTikor(){
+  if(S.sess&&kantor()&&dariServer())return mintaTikor();
   if(menyamakan||!S.sess||!calonTikor().length)return;
   menyamakan=true;
   try{
@@ -630,7 +644,7 @@ $('btnUrai').onclick=()=>sibuk($('btnUrai'),async()=>{
   toast(`${x.laporan.length} laporan terbaca${x.abai?`, ${x.abai} pesan lain diabaikan`:''}`);
 });
 $('btnManual').onclick=()=>{simpanDraf();S.draf.push({noLaporan:'',waktu:'',idpel:'',nama:'',hp:'',alamat:'',wilayah:'',catatan:'',jenis:'',lewatSistem:false,lat:'',lng:'',cek:[]});$('hasil').innerHTML='';gambarDraf()};
-function infoDil(){$('dilInfo').textContent=dil?`Data DIL dari GERCEP aktif (${dil.tgl.split('-').reverse().join('/')}): tikor terisi otomatis dan ikut berubah kalau data GERCEP diperbarui.`:`Tikor tidak bisa diambil dari GERCEP. ${sebabDil} Laporan tetap bisa disimpan, tikornya menyusul terisi sendiri.`}
+function infoDil(){$('dilInfo').textContent=dil?`Data DIL dari GERCEP aktif (${dil.tgl.split('-').reverse().join('/')}): tikor terisi otomatis dan ikut berubah kalau data GERCEP diperbarui.`:dariServer()?'Setelah disimpan, tikor diisi otomatis dari server GERCEP.':`Tikor tidak bisa diambil dari GERCEP. ${sebabDil} Laporan tetap bisa disimpan, tikornya menyusul terisi sendiri.`}
 function gambarDraf(){
   const f=(i,k,l,x)=>`<label>${l}<input data-d="${i}" data-k="${k}" value="${esc(S.draf[i][k])}" ${x||''}></label>`;
   $('draf').innerHTML=S.draf.map((r,i)=>{
@@ -705,7 +719,7 @@ function masuk(){
   document.querySelectorAll('nav [data-tab=input],nav [data-tab=rekap]').forEach(b=>b.hidden=!kantor());
   S.chip='';tab('to');gambar();muat();
 }
-function keluar(m){ls.del('sesi');ls.del('cache');Object.assign(S,{sess:null,to:[],petugas:[],rev:'',draf:[],siap:false});dil=null;sebabDil='';hasilDil.clear();dikirim.clear();if(mBatal)mBatal();['draf','hasil','rekap','daftar','chips','akun'].forEach(i=>$(i).innerHTML='');$('teks').value='';gerbang(m,!!m)}
+function keluar(m){ls.del('sesi');ls.del('cache');Object.assign(S,{sess:null,to:[],petugas:[],rev:'',draf:[],siap:false,gercep:null});diminta.clear();dil=null;sebabDil='';hasilDil.clear();dikirim.clear();if(mBatal)mBatal();['draf','hasil','rekap','daftar','chips','akun'].forEach(i=>$(i).innerHTML='');$('teks').value='';gerbang(m,!!m)}
 $('gGo').onclick=()=>sibuk($('gGo'),async()=>{
   const code=$('gKode').value.trim();if(code.replace(/[^0-9a-z]/gi,'').length<8)return gerbang('Kode akses belum lengkap.',true);
   try{sesiDari(await api('activate',{code,perangkat:navigator.userAgent.slice(0,180)}));$('gKode').value='';masuk()}catch(e){gerbang(e.message,true)}});
