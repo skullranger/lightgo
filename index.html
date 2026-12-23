@@ -162,7 +162,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.31<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.32<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -203,7 +203,7 @@ async function sibuk(b,fn){if(b.disabled)return;const t=b.innerHTML;b.disabled=t
 function jarak(a,b,c,d){const x=(d-b)*Math.cos((a+c)*Math.PI/360)*111320,y=(c-a)*110574;return Math.sqrt(x*x+y*y)}
 const fmtJarak = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1).replace('.',',')} km`;
 const JENIS = {'1PH':'1 Phase','3PH':'3 Phase',AMR:'AMR'}, IKON = {'1PH':'⚡','3PH':'⚡⚡⚡',AMR:'📡'}, TIM = {TIMSUS:'Timsus',TUSBUNG:'Tusbung'};
-const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu approve','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['✅ Sudah close','close'],BATAL:['✖️ Batal','']};
+const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu rilis','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['✅ Sudah close','close'],BATAL:['✖️ Batal','']};
 const KENDALA = ['Pelanggan tidak di tempat','Pagar terkunci','Alamat/tikor tidak ketemu','Kendala teknis (material, SR, meter)','Lainnya'];
 const buka = t => t.STATUS!=='DITUTUP'&&t.STATUS!=='BATAL';
 const adm = () => S.sess&&S.sess.peran==='ADMIN', kantor = () => S.sess&&S.sess.peran!=='PETUGAS';
@@ -323,7 +323,7 @@ function chips(){
   if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'],['saya','🛠️ Saya',sayaKerja],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
   // kantor: tiap WO hanya ada di satu tab, angkanya sekaligus ringkasan
   const tahan=t=>t.STATUS==='VERIFIKASI'||t.STATUS==='SISTEM'; // belum tampil di HP petugas; tabnya hanya muncul kalau ada isinya
-  return [...(S.to.some(tahan)?[['tahan','📡 Tunggu approve',tahan]]:[]),['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['proses','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['tutup','🗂️ Sudah close',t=>!buka(t)]];
+  return [...(S.to.some(tahan)?[['tahan','📡 Tunggu rilis',tahan]]:[]),['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['proses','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['tutup','🗂️ Sudah close',t=>!buka(t)]];
 }
 
 /* ===== Tampilan WO ===== */
@@ -375,7 +375,7 @@ function kartu(t){
   if(kerja){satu=[hub,rute,b('selesai','📸','Selesai','good')];dua=[info,t.STATUS==='TERKENDALA'?b('lanjut','▶️','Lanjut'):b('kendala','⚠️','Kendala'),b('tikor','📍',ada?'Tikor':'Isi tikor'),b('lepas','↩️','Lepas')]}
   else if(!kt)satu=t.STATUS==='BARU'?[info,rute,b('ambil','✋','Ambil','primary')]:[info,rute,foto];
   else if(t.STATUS==='VERIFIKASI'&&adm())satu=[info,b('verifikasi','✅','Cek lunas','primary')];
-  else if(t.STATUS==='SISTEM'&&adm())satu=[info,b('sistem','✅','Sudah approve','primary')];
+  else if(t.STATUS==='SISTEM'&&adm())satu=[info,b('sistem','✅','Sudah rilis','primary')];
   else if(t.STATUS==='SELESAI'&&bolehTutup())satu=[info,hub,b('tutup','✅','Tutup WO','good')];
   else if(turun()&&t.STATUS==='BARU')satu=[info,b('ambil','✋','Ambil','primary'),b('tuntas','✅','Tutup WO','good')];
   else if(turun()&&jalan)satu=[info,hub,b('tuntas','✅','Tutup WO','good')];
@@ -493,8 +493,8 @@ const AKSI = {
     $('tkGps').onclick=()=>sibuk($('tkGps'),async()=>{try{const p=await lokasi(true);if(!$('tkInfo'))return;ta.value=`${p.la.toFixed(6)}, ${p.lo.toFixed(6)}`;sumber='GPS';$('tkInfo').textContent=`Akurasi ±${Math.round(p.acc)} m.`+(p.acc>30?' Kurang akurat, coba lagi di tempat terbuka.':'')}catch(e){if($('tkInfo'))$('tkInfo').textContent=e.message}});
   },
   foto:async(t,b)=>sibuk(b,async()=>{try{const r=await api('foto',{no:t.NO_TO},90000);jendela('Foto penormalan',ringkas(t)+`<img src="${esc(r.data)}" alt="Foto meter">`)}catch(e){toast(e.message)}}),
-  verifikasi:t=>jendela('Verifikasi pelunasan',ringkas(t)+pilihJenis(t.JENIS)+`<label class="chk"><input type="checkbox" name="sis"${t.LEWAT_SISTEM===true?' checked':''}>Tunggu approve shunt trip dulu (AMR selalu)</label><label class="chk"><input type="checkbox" name="lunas" required>Pelunasan sudah saya cek dan sesuai</label>`,'Jadikan WO',d=>kirim('verifikasi',{no:t.NO_TO,jenis:d.jenis,lewatSistem:!!d.sis},'WO siap dikerjakan')),
-  sistem:t=>jendela('Approve shunt trip',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah di-approve, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
+  verifikasi:t=>jendela('Verifikasi pelunasan',ringkas(t)+pilihJenis(t.JENIS)+`<label class="chk"><input type="checkbox" name="sis"${t.LEWAT_SISTEM===true?' checked':''}>Tunggu rilis di sistem dulu (AMR selalu)</label><label class="chk"><input type="checkbox" name="lunas" required>Pelunasan sudah saya cek dan sesuai</label>`,'Jadikan WO',d=>kirim('verifikasi',{no:t.NO_TO,jenis:d.jenis,lewatSistem:!!d.sis},'WO siap dikerjakan')),
+  sistem:t=>jendela('Rilis di sistem',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah dirilis, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
       if(d.hasil==='beres'&&!d.konfirmasi)throw new Error('Centang dulu konfirmasi pelanggan.');
       return kirim('sistem',{no:t.NO_TO,beres:d.hasil==='beres',konfirmasi:!!d.konfirmasi},d.hasil==='beres'?'WO ditutup':'WO masuk ke petugas')})||(document.querySelector('#modal [name=hasil]').onchange=e=>{$('sKonf').hidden=e.target.value!=='beres'}),
   tuntas:t=>{ // admin menutup langsung; nama dan jam diisi otomatis
@@ -683,7 +683,7 @@ function gambarDraf(){
     <label>Catatan<textarea rows="2" data-d="${i}" data-k="catatan">${esc(r.catatan)}</textarea></label>
     <label>Jenis WO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${opsiJenis(r.jenis)}</select></label>
     ${d?`<p class="muted small">Data DIL: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
-    <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.jenis==='AMR'?' checked disabled':r.lewatSistem?' checked':''}>Tunggu approve shunt trip dulu${r.jenis==='AMR'?' (wajib untuk AMR)':''}</label>
+    <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.jenis==='AMR'?' checked disabled':r.lewatSistem?' checked':''}>Tunggu rilis di sistem dulu${r.jenis==='AMR'?' (wajib untuk AMR)':''}</label>
     ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}</div>`}).join('')+
     (S.draf.length?`${adm()?'<p class="muted small">Laporan yang belum dicentang lunas tetap tersimpan, tetapi belum tampil di petugas.</p>':'<p class="muted small">Laporan akan masuk ke Admin Niaga untuk dicek pelunasannya.</p>'}<button id="btnSimpan" class="btn primary wide">Simpan ${S.draf.length} laporan</button>`:'');
   const s=$('btnSimpan');if(s)s.onclick=()=>sibuk(s,kirimDraf);
