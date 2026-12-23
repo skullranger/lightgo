@@ -161,7 +161,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.27 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.28 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -707,10 +707,10 @@ async function kirimDraf(){
 $('btnRekap').onclick=()=>sibuk($('btnRekap'),async()=>{
   try{
     const {rekap:r}=await api('rekap',{dari:$('rDari').value,sampai:$('rSampai').value},90000),pc=(a,b)=>b?`${(a/b*100).toFixed(1).replace('.',',')}%`:'-',bt=+S.atur.BATAS_MENIT||180;
-    const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.total)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Dibatalkan',r.batal]];
+    const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.tepat+r.lewat)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Dibatalkan',r.batal]];
     const pt=Object.entries(r.petugas).sort((a,b)=>b[1].selesai-a[1].selesai);
-    $('rekap').innerHTML=`<div class="panel"><h3>Ringkasan</h3><table>${brs.map(b=>`<tr><td>${b[0]}</td><td><b>${b[1]}</b></td></tr>`).join('')}</table><button class="btn wide" id="rSalin">📋 Salin rekap</button></div>
-      <div class="panel"><h3>Per jenis</h3><table><tr><th>Jenis</th><th>Total</th><th>Tepat waktu</th></tr>${Object.entries(r.jenis).map(([k,v])=>`<tr><td>${IKON[k]||''} ${esc(JENIS[k]||'Belum dipilih')}</td><td>${v.total}</td><td>${v.tepat} (${pc(v.tepat,v.total)})</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table></div>
+    $('rekap').innerHTML=`<div class="panel"><h3>Ringkasan</h3><table>${brs.map(b=>`<tr><td>${b[0]}</td><td><b>${b[1]}</b></td></tr>`).join('')}</table><p class="muted small">Persen tepat waktu tidak menghitung TO yang masih terbuka dan belum lewat batas.</p><button class="btn wide" id="rSalin">📋 Salin rekap</button></div>
+      <div class="panel"><h3>Per jenis</h3><table><tr><th>Jenis</th><th>Total</th><th>Tepat waktu</th></tr>${Object.entries(r.jenis).map(([k,v])=>`<tr><td>${IKON[k]||''} ${esc(JENIS[k]||'Belum dipilih')}</td><td>${v.total}</td><td>${v.tepat}${v.lewat===undefined?'':` (${pc(v.tepat,v.tepat+v.lewat)})`}</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table></div>
       <div class="panel"><h3>Per petugas</h3><table><tr><th>Petugas</th><th>TO</th><th>Selesai</th><th>Tepat</th><th>Rata-rata</th></tr>${pt.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.total}</td><td>${v.selesai}</td><td>${v.tepat}</td><td>${v.selesai?fmtUmur(v.menit/v.selesai):'-'}</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table><p class="muted small">Waktu dihitung sejak pelanggan melapor sampai petugas menandai selesai.</p></div>`;
     $('rSalin').onclick=()=>salin(`*REKAP TO PENORMALAN ${$('rDari').value.split('-').reverse().join('/')} s.d. ${$('rSampai').value.split('-').reverse().join('/')}*\n`+brs.map(b=>`${b[0]}: ${b[1]}`).join('\n'));
   }catch(e){toast(e.message)}
