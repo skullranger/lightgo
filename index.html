@@ -63,12 +63,12 @@ p.cat{margin:0 0 4px;font-size:13.5px;line-height:1.6;color:var(--muted);white-s
 .kecil p.cat{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .acts.satu{flex-wrap:nowrap;margin-top:10px}.acts.satu .btn{flex:1 1 0;min-width:0;padding:6px 4px;font-weight:600;white-space:nowrap}.acts.satu .btn>i{font-size:17px}
 .acts.satu .btn.primary,.acts.satu .btn.good{flex-grow:1.3}.acts.dua-b{margin-top:8px;gap:6px}.acts.dua-b .btn{font-size:12.5px;font-weight:500;gap:2px;padding:6px 2px}.acts.dua-b .btn>i{font-size:14px}
-.chips.rata{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}.chips.rata .chip{padding:9px 0;font-size:13px;text-align:center;min-width:0}
+.chips.rata{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}.chips.rata .chip{padding:9px 0;font-size:13px;text-align:center;min-width:0}
 .meta{color:var(--muted);font-size:13px;line-height:1.5;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
 .note{font-size:13px;line-height:1.5;margin-top:10px;color:var(--warn);white-space:pre-line}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts .btn{flex:1 1 auto;min-width:72px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
-.chips.kotak{gap:8px}.chips.rata.kotak .chip{border-radius:12px;padding:7px 2px;white-space:normal}.chip b{display:block;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}.chip b.w{color:var(--warn)}.chip b.a{color:var(--danger)}.chip.on b{color:inherit}.chip span{font-size:11.5px;line-height:1.3;display:block}
+.chips.kotak{gap:8px}@media(max-width:480px){.chips.kotak{gap:5px}.chips.kotak .chip span{font-size:11px}}[data-chip=tahan]:not(.on){border-color:var(--warn)}.chips.rata.kotak .chip{border-radius:12px;padding:7px 2px;white-space:normal}.chip b{display:block;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}.chip b.w{color:var(--warn)}.chip b.a{color:var(--danger)}.chip.on b{color:inherit}.chip span{font-size:11.5px;line-height:1.3;display:block}
 #awas{display:flex;align-items:center;gap:8px;font-size:13.5px}#awas[hidden]{display:none}#awasTeks{flex:1;min-width:0;line-height:1.5}
 .lain{border-top:1px solid var(--line);padding-top:10px}.lain .btn{font-size:13.5px}
 .chip{white-space:nowrap;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:9px 13px;font:inherit;font-size:13.5px;color:var(--text);cursor:pointer}
@@ -153,7 +153,7 @@ nav{top:0;right:auto;width:84px;flex-direction:column;justify-content:center;gap
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.25 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.26 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -192,7 +192,7 @@ async function sibuk(b,fn){if(b.disabled)return;const t=b.innerHTML;b.disabled=t
 function jarak(a,b,c,d){const x=(d-b)*Math.cos((a+c)*Math.PI/360)*111320,y=(c-a)*110574;return Math.sqrt(x*x+y*y)}
 const fmtJarak = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1).replace('.',',')} km`;
 const JENIS = {'1PH':'1 Phase','3PH':'3 Phase',AMR:'AMR'}, IKON = {'1PH':'⚡','3PH':'⚡⚡⚡',AMR:'📡'}, TIM = {TIMSUS:'Timsus',TUSBUNG:'Tusbung'};
-const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu normal di sistem','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['✅ Sudah close','close'],BATAL:['✖️ Batal','']};
+const STATUS = {VERIFIKASI:['Cek lunas','warn'],SISTEM:['Tunggu approve','warn'],BARU:['Belum diambil','info'],DIAMBIL:['Dikerjakan','info'],TERKENDALA:['Terkendala','bad'],SELESAI:['Siap ditutup','ok'],DITUTUP:['✅ Sudah close','close'],BATAL:['✖️ Batal','']};
 const KENDALA = ['Pelanggan tidak di tempat','Pagar terkunci','Alamat/tikor tidak ketemu','Kendala teknis (material, SR, meter)','Lainnya'];
 const buka = t => t.STATUS!=='DITUTUP'&&t.STATUS!=='BATAL';
 const adm = () => S.sess&&S.sess.peran==='ADMIN', kantor = () => S.sess&&S.sess.peran!=='PETUGAS';
@@ -308,7 +308,8 @@ const sayaKerja = t => milik(t)&&(t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA')
 function chips(){
   if(!kantor())return [['tim','🔔 Baru',t=>t.STATUS==='BARU'],['saya','🛠️ Saya',sayaKerja],['semua','📋 Semua',t=>t.STATUS==='BARU'||t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['riwayat','✅ Selesai',t=>milik(t)&&(t.STATUS==='SELESAI'||t.STATUS==='DITUTUP')]];
   // kantor: tiap TO hanya ada di satu tab, angkanya sekaligus ringkasan
-  return [['baru','🔔 Belum diambil',t=>['VERIFIKASI','SISTEM','BARU'].includes(t.STATUS)],['proses','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['tutup','🗂️ Sudah close',t=>!buka(t)]];
+  const tahan=t=>t.STATUS==='VERIFIKASI'||t.STATUS==='SISTEM'; // belum tampil di HP petugas; tabnya hanya muncul kalau ada isinya
+  return [...(S.to.some(tahan)?[['tahan','📡 Tunggu approve',tahan]]:[]),['baru','🔔 Belum diambil',t=>t.STATUS==='BARU'],['proses','🛠️ Dikerjakan',t=>t.STATUS==='DIAMBIL'||t.STATUS==='TERKENDALA'],['siap','✅ Siap ditutup',t=>t.STATUS==='SELESAI'],['tutup','🗂️ Sudah close',t=>!buka(t)]];
 }
 
 /* ===== Tampilan TO ===== */
@@ -360,7 +361,7 @@ function kartu(t){
   if(kerja){satu=[hub,rute,b('selesai','📸','Selesai','good')];dua=[info,t.STATUS==='TERKENDALA'?b('lanjut','▶️','Lanjut'):b('kendala','⚠️','Kendala'),b('tikor','📍',ada?'Tikor':'Isi tikor'),b('lepas','↩️','Lepas')]}
   else if(!kt)satu=t.STATUS==='BARU'?[info,rute,b('ambil','✋','Ambil','primary')]:[info,rute,foto];
   else if(t.STATUS==='VERIFIKASI'&&adm())satu=[info,b('verifikasi','✅','Cek lunas','primary')];
-  else if(t.STATUS==='SISTEM'&&adm())satu=[info,b('sistem','🖥️','Sudah normal','primary')];
+  else if(t.STATUS==='SISTEM'&&adm())satu=[info,b('sistem','✅','Sudah approve','primary')];
   else if(t.STATUS==='SELESAI'&&bolehTutup())satu=[info,hub,b('tutup','✅','Tutup TO','good')];
   else if(turun()&&t.STATUS==='BARU')satu=[info,b('ambil','✋','Ambil','primary'),b('tuntas','✅','Tutup TO','good')];
   else if(turun()&&jalan)satu=[info,hub,b('tuntas','✅','Tutup TO','good')];
@@ -402,7 +403,7 @@ function gambar(){
   const kt=kantor(),O=S.to.filter(buka),k=$('cari').value.trim().toLowerCase();
   $('chips').classList.toggle('kotak',kt);
   $('chips').innerHTML=C.map(c=>{const T=S.to.filter(c[2]),[ik,...nm]=c[1].split(' '),w=kt&&T.filter(buka).map(tingkat);
-    return `<button class="chip${c[0]===S.chip&&!(kt&&k)?' on':''}" data-chip="${c[0]}">${kt?`<b class="${w.includes('merah')?'a':w.includes('kuning')?'w':''}">${T.length}</b><span>${ik} ${nm.join(' ')}</span>`:`${c[1]} ${T.length}`}</button>`}).join('');
+    return `<button class="chip${c[0]===S.chip&&!(kt&&k)?' on':''}" data-chip="${c[0]}">${kt?`<b class="${w.includes('merah')?'a':w.includes('kuning')||c[0]==='tahan'?'w':''}">${T.length}</b><span>${ik} ${nm.join(' ')}</span>`:`${c[1]} ${T.length}`}</button>`}).join('');
   const n=f=>O.filter(f).length,awas=[[n(t=>tingkat(t)==='merah'),'🔴','lewat batas'],[n(t=>tingkat(t)==='kuning'),'🟡','mendekati batas'],[n(t=>t.STATUS==='TERKENDALA'),'⚠️','terkendala']].filter(x=>x[0]);
   const kett=kt?ketTikor():'';$('infoTikor').hidden=!kett;$('infoTikor').textContent=kett;
   $('awas').hidden=!kt;$('awasTeks').textContent=awas.length?awas.map(x=>`${x[1]} ${x[0]} ${x[2]}`).join('  '):O.length?'👍 Semua dalam batas waktu':'';
@@ -478,7 +479,7 @@ const AKSI = {
   },
   foto:async(t,b)=>sibuk(b,async()=>{try{const r=await api('foto',{no:t.NO_TO},90000);jendela('Foto penormalan',ringkas(t)+`<img src="${esc(r.data)}" alt="Foto meter">`)}catch(e){toast(e.message)}}),
   verifikasi:t=>jendela('Verifikasi pelunasan',ringkas(t)+pilihJenis(t.JENIS)+`<label class="chk"><input type="checkbox" name="sis"${t.LEWAT_SISTEM===true?' checked':''}>Perlu dinormalkan di sistem dulu (AMR/ShunTrip)</label><label class="chk"><input type="checkbox" name="lunas" required>Pelunasan sudah saya cek dan sesuai</label>`,'Jadikan TO',d=>kirim('verifikasi',{no:t.NO_TO,jenis:d.jenis,lewatSistem:!!d.sis},'TO siap dikerjakan')),
-  sistem:t=>jendela('Normal di sistem',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah normal di sistem, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
+  sistem:t=>jendela('Approve shunt trip',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah di-approve, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
       if(d.hasil==='beres'&&!d.konfirmasi)throw new Error('Centang dulu konfirmasi pelanggan.');
       return kirim('sistem',{no:t.NO_TO,beres:d.hasil==='beres',konfirmasi:!!d.konfirmasi},d.hasil==='beres'?'TO ditutup':'TO masuk ke petugas')})||(document.querySelector('#modal [name=hasil]').onchange=e=>{$('sKonf').hidden=e.target.value!=='beres'}),
   tuntas:t=>{ // admin menutup langsung; nama dan jam diisi otomatis
