@@ -162,7 +162,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.32<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.33<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -652,6 +652,7 @@ function cariDil(id,D){
 function lengkapi(r){ // isi yang kosong dari DIL; jenis hanya usulan
   const d=r.dil=cariDil(r.idpel);r.lat=r.lng='';r.cek=r.cek.filter(c=>!/GERCEP/.test(c));
   if(!d){if(dil&&/^\d{12}$/.test(r.idpel))r.cek.push('IDPEL belum ada di data GERCEP. Pilih jenis WO manual, tikor diisi dari sharelok.');return r}
+  if(r.tambahan){if(d.nama)r.nama=d.nama;if(d.alamat){r.alamat=d.alamat;r.wilayah=''}} // alamat di laporan milik IDPEL pertama
   if(!d.lat||!d.lng)r.cek.push('Tikor di data GERCEP kosong, isi dari sharelok.');
   if(d.lat&&d.lng){r.lat=+d.lat;r.lng=+d.lng}
   if(!r.nama)r.nama=d.nama;if(!r.alamat)r.alamat=d.alamat;
@@ -700,7 +701,8 @@ async function kirimDraf(){
   if(S.draf.some(r=>!/^\d{12}$/.test(r.idpel)))return toast('Perbaiki dulu IDPEL yang ditandai merah');
   if(S.draf.some(r=>r.lunas&&!r.jenis))return toast('Pilih jenis WO untuk laporan yang sudah dicentang lunas');
   if(S.draf.length>50)return toast('Maksimal 50 laporan sekali simpan');
-  const kirimkan=S.draf.map(r=>({noLaporan:r.noLaporan,waktu:r.waktu,idpel:r.idpel,nama:r.nama,hp:r.hp,alamat:r.alamat,wilayah:r.wilayah,catatan:r.catatan,jenis:r.jenis,lewatSistem:!!r.lewatSistem,lunas:!!r.lunas,lat:r.lat,lng:r.lng}));
+  const kirimkan=S.draf.map(r=>({noLaporan:r.tambahan&&r.noLaporan&&!(S.fitur||[]).includes('LAPORAN_BANYAK')?`${r.noLaporan}-${r.idpel.slice(-4)}`:r.noLaporan, // server lama menolak nomor laporan yang sama walau IDPEL-nya beda
+    waktu:r.waktu,idpel:r.idpel,nama:r.nama,hp:r.hp,alamat:r.alamat,wilayah:r.wilayah,catatan:r.catatan,jenis:r.jenis,lewatSistem:!!r.lewatSistem,lunas:!!r.lunas,lat:r.lat,lng:r.lng}));
   try{
     const r=await kirim('buat',{laporan:kirimkan},null,120000);
     S.draf=[];gambarDraf();

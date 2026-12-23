@@ -27,6 +27,7 @@ const PARSER = (() => {
   const HP = /(?<![\dA-Za-z])(?:\+?\s?62[\s-]?|0)?8\d(?:[\s.-]?\d){7,10}(?!\d)/g;
   const NOLAP = /\b[A-Z]{1,3}\d{10,14}\b/;
   const ALAMAT = /\b(?:jl|jln|jalan|gg|gang|blok|blk|rt|rw|komp|komplek|kompleks|perum|perumahan|kp|kampung|kav|kavling|residence|cluster|apartemen|kel|kec|no)\b\.?/i;
+  const CEK_TAMBAHAN = 'IDPEL ini disebut di keterangan laporan yang sama. Periksa nama dan alamatnya, atau hapus kalau bukan.';
   const satu = s => String(s || '').replace(/[ \t]+/g, ' ').trim();
 
   function hp(s) {
@@ -76,7 +77,7 @@ const PARSER = (() => {
     // satu blok bisa memuat beberapa pelanggan: pisah per paragraf, atau di baris IDPEL berikutnya
     const out = [];
     for (const b of blok) {
-      if (ids(b.join('\n')).length < 2) { out.push(b); continue; }
+      if (ids(b.join('\n')).length < 2 || satuLaporan(b)) { out.push(b); continue; }
       const para = b.join('\n').split(/\n\s*\n/).map(p => p.split('\n'));
       const kelompok = para.every(p => ids(p.join('\n')).length <= 1) && para.length > 1 ? gabungPara(para) : [b];
       for (const p of kelompok) {
@@ -92,6 +93,17 @@ const PARSER = (() => {
       }
     }
     return out;
+  }
+  function satuLaporan(b) { // satu laporan APKT yang keterangannya menyebut IDPEL lain: jangan dipotong
+    let k = null, ada = false, no = 0, nama = 0, luar = false; const pel = new Set();
+    for (const l of b) {
+      if (!l.trim()) { if (ada) k = null; continue; }
+      const x = label(l);
+      if (x) { k = x[0]; ada = !!x[1].trim(); if (k === 'noLaporan') no++; if (k === 'nama') nama++; } else ada = true;
+      const id = ids(l);
+      if (k === 'idpel') id.forEach(i => pel.add(i)); else if (id.length && k !== 'catatan' && k !== 'lain') luar = true;
+    }
+    return no === 1 && nama <= 1 && pel.size >= 1 && !luar;
   }
   function gabungPara(para) { // paragraf tanpa IDPEL ikut laporan sebelumnya
     const r = [];
@@ -144,13 +156,16 @@ const PARSER = (() => {
     if (!r.alamat) r.cek.push('Alamat tidak ditemukan');
     if (!r.waktu) r.cek.push('Waktu lapor tidak ada, dipakai waktu sekarang');
     if (r.sumber === 'BEBAS') r.cek.push('Format bebas, periksa nama dan alamat');
-    return { r, ada: !!(n || r.idpel) };
+    return { r, ada: !!(n || r.idpel), lain: satuLaporan(blok) ? ids(semua).filter(i => i !== r.idpel) : [] };
   }
   function urai(teks) {
     const out = []; let abai = 0;
     for (const b of pecah(teks)) {
       if (!b.join('').trim()) continue;
-      const x = baca(b); if (x.ada) out.push(x.r); else abai++;
+      const x = baca(b); if (!x.ada) { abai++; continue; }
+      out.push(x.r);
+      // IDPEL lain di laporan yang sama: satu WO per IDPEL dengan nomor laporan, waktu, HP, dan keterangan yang sama
+      x.lain.forEach(idpel => out.push(Object.assign({}, x.r, { idpel, tambahan: true, cek: x.r.cek.filter(c => !/IDPEL/.test(c)).concat(CEK_TAMBAHAN) })));
     }
     return { laporan: out, abai };
   }
