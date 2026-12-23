@@ -97,6 +97,7 @@ nav button span{display:block;font-size:20px;line-height:1.2}nav button.active{c
 #gKode{font:600 22px ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:2px;text-transform:uppercase;margin:8px 0 12px}
 .wide{width:100%}
 #gMsg{margin-top:14px;text-align:center;min-height:20px}
+@media(max-width:380px){.chips.rata:not(.kotak) .chip{font-size:12.5px;letter-spacing:-.2px}}
 @media(min-width:1000px){ /* desktop: menu di kiri, TO berjajar memenuhi lebar layar */
 body{padding-left:84px}.bar{max-width:1800px;padding:10px 24px}main{max-width:1800px;padding:14px 24px 32px}
 nav{top:0;right:auto;width:84px;flex-direction:column;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);padding:76px 6px 0}nav button{flex:none;padding:12px 0;border-radius:12px}nav button:hover{background:var(--card2)}nav button.active{background:var(--card2)}
@@ -161,7 +162,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.28 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.29 · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -234,10 +235,10 @@ async function muat1(){
     S.selisih=new Date(r.now).getTime()-Date.now();S.offline=false;
     if(!r.same){
       S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.gercep=r.gercep;S.rev=r.rev;
-      ls.set('cache',{to:S.to,atur:S.atur});
+      ls.set('cache',{to:S.to,atur:S.atur,fitur:S.fitur,gercep:S.gercep});
     }
-    const kini1=S.to.filter(utkSaya),b=S.siap?kini1.filter(t=>!S.tahu.has(t.NO_TO)):[];
-    S.tahu=new Set(kini1.map(t=>t.NO_TO));S.siap=true;if(b.length)bunyi(b);
+    const kini1=S.to.filter(utkSaya),b=S.siap?kini1.filter(t=>!S.tahu.has(tanda(t))):[];
+    kini1.forEach(t=>S.tahu.add(tanda(t)));S.siap=true;if(b.length)bunyi(b);
   }catch(e){S.offline=true;S.pesan=e.message}
   gambar();samakanTikor();
 }
@@ -251,6 +252,8 @@ function utkSaya(t){ // yang membunyikan notifikasi
   if(S.sess.peran==='PETUGAS')return (t.STATUS==='BARU'&&!String(t.PESAN).startsWith(`Dilepas ${S.sess.nama}:`))||(t.STATUS==='DIAMBIL'&&milik(t)&&/^(Ditunjuk|Dikembalikan)/.test(t.PESAN));
   return adm()&&(t.STATUS==='VERIFIKASI'||t.STATUS==='SISTEM'||t.STATUS==='SELESAI');
 }
+// satu kejadian berbunyi sekali: dilepas lagi, ditunjuk, atau dikembalikan dihitung kejadian baru; menekan Lanjut tidak
+const tanda = t => t.NO_TO+'|'+(kantor()?t.SELESAI_WAKTU:t.STATUS==='BARU'?t.SIAP_WAKTU:t.AMBIL_WAKTU+t.PESAN);
 const umur = t => ((t.SELESAI_WAKTU?new Date(t.SELESAI_WAKTU).getTime():kini())-new Date(t.WAKTU_LAPOR).getTime())/60000;
 const fmtUmur = m => {m=Math.max(0,Math.floor(m));return m<60?`${m} mnt`:m<2880?`${Math.floor(m/60)} j ${p2(m%60)} mnt`:`${Math.floor(m/1440)} hari`};
 const tingkat = t => {const m=umur(t);return m>=+S.atur.BATAS_MENIT?'merah':m>=+S.atur.PERINGATAN_MENIT?'kuning':''};
@@ -486,7 +489,7 @@ const AKSI = {
     $('tkGps').onclick=()=>sibuk($('tkGps'),async()=>{try{const p=await lokasi(true);if(!$('tkInfo'))return;ta.value=`${p.la.toFixed(6)}, ${p.lo.toFixed(6)}`;sumber='GPS';$('tkInfo').textContent=`Akurasi ±${Math.round(p.acc)} m.`+(p.acc>30?' Kurang akurat, coba lagi di tempat terbuka.':'')}catch(e){if($('tkInfo'))$('tkInfo').textContent=e.message}});
   },
   foto:async(t,b)=>sibuk(b,async()=>{try{const r=await api('foto',{no:t.NO_TO},90000);jendela('Foto penormalan',ringkas(t)+`<img src="${esc(r.data)}" alt="Foto meter">`)}catch(e){toast(e.message)}}),
-  verifikasi:t=>jendela('Verifikasi pelunasan',ringkas(t)+pilihJenis(t.JENIS)+`<label class="chk"><input type="checkbox" name="sis"${t.LEWAT_SISTEM===true?' checked':''}>Perlu dinormalkan di sistem dulu (AMR/ShunTrip)</label><label class="chk"><input type="checkbox" name="lunas" required>Pelunasan sudah saya cek dan sesuai</label>`,'Jadikan TO',d=>kirim('verifikasi',{no:t.NO_TO,jenis:d.jenis,lewatSistem:!!d.sis},'TO siap dikerjakan')),
+  verifikasi:t=>jendela('Verifikasi pelunasan',ringkas(t)+pilihJenis(t.JENIS)+`<label class="chk"><input type="checkbox" name="sis"${t.LEWAT_SISTEM===true?' checked':''}>Tunggu approve shunt trip dulu (AMR selalu)</label><label class="chk"><input type="checkbox" name="lunas" required>Pelunasan sudah saya cek dan sesuai</label>`,'Jadikan TO',d=>kirim('verifikasi',{no:t.NO_TO,jenis:d.jenis,lewatSistem:!!d.sis},'TO siap dikerjakan')),
   sistem:t=>jendela('Approve shunt trip',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah di-approve, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
       if(d.hasil==='beres'&&!d.konfirmasi)throw new Error('Centang dulu konfirmasi pelanggan.');
       return kirim('sistem',{no:t.NO_TO,beres:d.hasil==='beres',konfirmasi:!!d.konfirmasi},d.hasil==='beres'?'TO ditutup':'TO masuk ke petugas')})||(document.querySelector('#modal [name=hasil]').onchange=e=>{$('sKonf').hidden=e.target.value!=='beres'}),
@@ -529,7 +532,7 @@ $('btnCari').onclick=()=>{S.cari=!(S.cari||$('cari').value);$('cari').value='';g
 $('btnUrut').onclick=$('btnUrut2').onclick=async()=>{S.rute=false;const u=$('urut'),dekat=u.value!=='dekat';u.value=dekat?'dekat':'prioritas';if(dekat)toast('Mencari lokasi…');await u.onchange();if(u.value==='dekat')toast('📍 Diurutkan dari yang terdekat');else if(!dekat)toast('⏰ Diurutkan dari yang paling mendesak')};
 $('btnMuat').onclick=async()=>{await muat();if(!S.offline)toast('Daftar sudah terbaru')};
 
-/* ===== Teks untuk grup WA (tanpa No. HP pelanggan) ===== */
+/* ===== Teks untuk grup WA ===== */
 const tanpaAcuan = s => String(s||'').replace(/[\s\/,(–-]*\b(?:acuan|patokan)\b[\s:=.\/)–-]*$/i,''); // buang "/ ACUAN-" yang kosong
 const teksGrup = t => `*TO PENORMALAN ${JENIS[t.JENIS]||''}*${berulang(t)?' (BERULANG)':''}\n${t.IDPEL} – ${t.NAMA}${t.HP?`\nNo. HP: ${t.HP}`:''}\n${tanpaAcuan(t.ALAMAT)}${t.WILAYAH?`\nWilayah: ${t.WILAYAH}`:''}\nLapor: ${jam(t.WAKTU_LAPOR)}${t.LAT!==''?`\nhttps://maps.google.com/?q=${+t.LAT},${+t.LNG}`:''}\n\nMohon diambil lewat aplikasi LightGo.`;
 $('btnGrup').onclick=()=>{
@@ -676,7 +679,7 @@ function gambarDraf(){
     <label>Catatan<textarea rows="2" data-d="${i}" data-k="catatan">${esc(r.catatan)}</textarea></label>
     <label>Jenis TO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${opsiJenis(r.jenis)}</select></label>
     ${d?`<p class="muted small">Data DIL: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
-    <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.lewatSistem?' checked':''}>Perlu dinormalkan di sistem dulu (AMR/ShunTrip)</label>
+    <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.jenis==='AMR'?' checked disabled':r.lewatSistem?' checked':''}>Tunggu approve shunt trip dulu${r.jenis==='AMR'?' (wajib untuk AMR)':''}</label>
     ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}</div>`}).join('')+
     (S.draf.length?`${adm()?'<p class="muted small">Laporan yang belum dicentang lunas tetap tersimpan, tetapi belum tampil di petugas.</p>':'<p class="muted small">Laporan akan masuk ke Admin Niaga untuk dicek pelunasannya.</p>'}<button id="btnSimpan" class="btn primary wide">Simpan ${S.draf.length} laporan</button>`:'');
   const s=$('btnSimpan');if(s)s.onclick=()=>sibuk(s,kirimDraf);
@@ -705,6 +708,7 @@ async function kirimDraf(){
 
 /* ===== Rekap ===== */
 $('btnRekap').onclick=()=>sibuk($('btnRekap'),async()=>{
+  if(!$('rDari').value||!$('rSampai').value||$('rDari').value>$('rSampai').value)return toast('Periksa tanggalnya: Dari tidak boleh setelah Sampai');
   try{
     const {rekap:r}=await api('rekap',{dari:$('rDari').value,sampai:$('rSampai').value},90000),pc=(a,b)=>b?`${(a/b*100).toFixed(1).replace('.',',')}%`:'-',bt=+S.atur.BATAS_MENIT||180;
     const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.tepat+r.lewat)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Dibatalkan',r.batal]];
@@ -729,7 +733,8 @@ function bunyi(b){
 $('btnBunyi').onclick=async()=>{const n=!ls.get('bunyi',true);ls.set('bunyi',n);gambar();if(n){nada();if('Notification' in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch(e){}}toast(n?'Bunyi TO baru aktif':'Bunyi TO baru dimatikan')};
 
 /* ===== Masuk & keluar ===== */
-function tab(n){document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+n));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===n));if(n==='input')bukaDil().then(infoDil);if(n==='rekap'&&!$('rekap').innerHTML)$('btnRekap').click()}
+function tab(n){document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+n));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===n));if(n==='input')bukaDil().then(infoDil);else dil=null; // data GERCEP besar, dilepas dari memori kalau tidak dipakai
+  if(n==='rekap'){const h=tglIso(kini());if(S.hari&&S.hari!==h&&$('rDari').value===S.hari&&$('rSampai').value===S.hari)$('rDari').value=$('rSampai').value=h;S.hari=h;$('btnRekap').click()}}
 function gerbang(m,salah){$('gate').classList.add('show');$('gMsg').className='small '+(salah?'err':'muted');$('gMsg').textContent=m||''}
 function sesiDari(r){S.sess={token:r.token,id:r.id,nama:r.nama,peran:r.peran,tim:r.tim,berlakuSd:r.berlakuSd};ls.set('sesi',S.sess)}
 function masuk(){
@@ -737,7 +742,7 @@ function masuk(){
   document.querySelectorAll('nav [data-tab=input],nav [data-tab=rekap]').forEach(b=>b.hidden=!kantor());
   S.chip='';tab('to');gambar();muat();
 }
-function keluar(m){ls.del('sesi');ls.del('cache');Object.assign(S,{sess:null,to:[],petugas:[],rev:'',draf:[],siap:false,gercep:null});diminta.clear();dil=null;sebabDil='';hasilDil.clear();dikirim.clear();if(mBatal)mBatal();['draf','hasil','rekap','daftar','chips','akun'].forEach(i=>$(i).innerHTML='');$('teks').value='';gerbang(m,!!m)}
+function keluar(m){ls.del('sesi');ls.del('cache');Object.assign(S,{sess:null,to:[],petugas:[],rev:'',draf:[],siap:false,gercep:null,fitur:[],rute:false,cari:false});S.tahu.clear();S.rinci.clear();$('cari').value='';diminta.clear();dil=null;sebabDil='';hasilDil.clear();dikirim.clear();if(mBatal)mBatal();['draf','hasil','rekap','daftar','chips','akun'].forEach(i=>$(i).innerHTML='');$('teks').value='';gerbang(m,!!m)}
 $('gGo').onclick=()=>sibuk($('gGo'),async()=>{
   const code=$('gKode').value.trim();if(code.replace(/[^0-9a-z]/gi,'').length<8)return gerbang('Kode akses belum lengkap.',true);
   try{sesiDari(await api('activate',{code,perangkat:navigator.userAgent.slice(0,180)}));$('gKode').value='';masuk()}catch(e){gerbang(e.message,true)}});
@@ -745,17 +750,27 @@ $('gKode').onkeydown=e=>{if(e.key==='Enter')$('gGo').click()};
 $('btnKeluar').onclick=()=>jendela('Keluar dari perangkat ini?','<p>Kode akses yang sama tetap bisa dipakai lagi di perangkat ini.</p>','Keluar',async()=>{try{await api('logout')}catch(e){}keluar()},'danger');
 function tema(){const v=ls.get('tema','dark');$('tema').value=v;document.documentElement.dataset.theme=v}
 $('tema').onchange=()=>{ls.set('tema',$('tema').value);tema()};
+let baruMenunggu=false;
 (function mulai(){
   tema();$('rDari').value=$('rSampai').value=tglIso(Date.now());
   S.sess=ls.get('sesi',null);
   if(S.sess&&new Date(S.sess.berlakuSd)>new Date()){
-    const c=ls.get('cache',null);if(c){S.to=c.to;S.atur=c.atur}
+    const c=ls.get('cache',null);if(c){S.to=c.to;S.atur=c.atur;S.fitur=c.fitur||[];S.gercep=c.gercep}
     masuk();api('refresh').then(r=>{sesiDari(r);gambar()}).catch(()=>{});
-  }else{S.sess=null;gerbang(API_URL?'':'Server belum diatur. Isi API_URL di index.html (lihat PANDUAN).',!API_URL)}
-  setInterval(()=>{if(S.sess)muat()},POLL_MS);
+  }else{S.sess=null;ls.del('sesi');ls.del('cache');gerbang(API_URL?'':'Server belum diatur. Isi API_URL di index.html (lihat PANDUAN).',!API_URL)}
+  let segar=Date.now();
+  setInterval(()=>{
+    if(!S.sess)return;
+    if(baruMenunggu&&!mBatal&&$('tab-to').classList.contains('active')&&!S.draf.length&&!$('teks').value&&!$('cari').value)return location.reload(); // versi baru dipakai saat tidak ada isian
+    muat();
+    if(Date.now()-segar>432e5){segar=Date.now();api('refresh').then(sesiDari).catch(()=>{})} // aplikasi yang dibiarkan terbuka tetap aktif
+  },POLL_MS);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.sess)muat()});
   addEventListener('online',()=>{if(S.sess)muat()});
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&isSecureContext){
+    const ada=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(ada)baruMenunggu=true});
+    navigator.serviceWorker.register('sw.js').then(r=>setInterval(()=>r.update().catch(()=>{}),18e5)).catch(()=>{});
+  }
 })();
 </script>
 </body>
