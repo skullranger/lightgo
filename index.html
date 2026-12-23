@@ -162,7 +162,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.29 · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.30<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -234,7 +234,7 @@ async function muat1(){
     const r=await api('list',{rev:S.rev});
     S.selisih=new Date(r.now).getTime()-Date.now();S.offline=false;
     if(!r.same){
-      S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.gercep=r.gercep;S.rev=r.rev;
+      S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.gercep=r.gercep;S.versi=r.versi;S.rev=r.rev;
       ls.set('cache',{to:S.to,atur:S.atur,fitur:S.fitur,gercep:S.gercep});
     }
     const kini1=S.to.filter(utkSaya),b=S.siap?kini1.filter(t=>!S.tahu.has(tanda(t))):[];
@@ -429,6 +429,7 @@ function gambar(){
   if(S.nomor.size){const u=t=>S.nomor.get(t.NO_TO)||(sayaKerja(t)?1e3:1e4);rows.sort((a,b)=>u(a)-u(b))}
   $('ruteBar').innerHTML=ru.urut.length>1?`<button class="btn primary wide" id="btnRute">🧭 Rute semua (${ru.urut.length} TO)</button>${ru.tanpa?`<p class="kurang small">📍 ${ru.tanpa} TO tanpa tikor tidak ikut rute.</p>`:''}`:'';
   $('daftar').innerHTML=rows.map(kartu).join('')||`<div class="empty">${!S.siap&&!S.offline?'Memuat daftar…':k?'Tidak ada yang cocok.':S.chip==='saya'?'Belum ada TO yang Anda ambil.<br>Buka 🔔 Baru, lalu tekan ✋ Ambil.':S.chip==='tim'?'👍<br>Semua TO sudah diambil.':'Tidak ada TO di daftar ini.'}</div>`;
+  $('vServer').textContent=S.versi?` (server ${S.versi})`:'';
   $('akun').innerHTML=`<table><tr><td>Nama</td><td>${esc(S.sess.nama)}</td></tr><tr><td>Peran</td><td>${esc(S.sess.peran)}${S.sess.tim?' · '+(TIM[S.sess.tim]||''):''}</td></tr>${S.atur.BATAS_MENIT?`<tr><td>Batas waktu</td><td>${+S.atur.BATAS_MENIT} menit sejak lapor</td></tr><tr><td>Jam Timsus</td><td>${esc(S.atur.TIMSUS_MULAI)}–${esc(S.atur.TIMSUS_SELESAI)}</td></tr><tr><td>Jam Tusbung</td><td>${esc(S.atur.TUSBUNG_MULAI)}–${esc(S.atur.TUSBUNG_SELESAI)}</td></tr>`:''}</table>`;
 }
 
