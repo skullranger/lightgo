@@ -42,7 +42,7 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .c-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .umur{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
-.badge{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
+.badge{white-space:nowrap;font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .idbesar{font-size:19px;color:var(--text);letter-spacing:.5px}.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .nomor{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-t);font-weight:700;font-size:15px}#ruteBar p{margin:6px 0 0}#infoTikor{margin:4px 0;line-height:1.4}
 .telp{color:var(--accent);font-weight:600;text-decoration:none}
@@ -162,7 +162,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.33<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.34<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -359,7 +359,7 @@ function kartuTutup(t){ // kesimpulan WO yang selesai atau ditutup; ditekan untu
   return `<article class="card kecil beres" data-act="rinci" data-no="${no}">
     <div class="c-top"><span class="badge ${st[1]}">${siap&&!kantor()?'⏳ Tunggu ditutup':st[0]}</span>${pilJenis(t.JENIS)}<span class="kanan">${t.FOTO_ID&&(kantor()||milik(t))?`<button class="mini" data-act="foto" data-no="${no}">🖼️ Foto</button>`:''}<button class="mini" data-act="rinci" data-no="${no}" aria-expanded="false" aria-label="Lihat rincian">▼</button></span></div>
     <div class="nama"><b>${esc(t.IDPEL)}</b> ${esc(t.NAMA)}</div>
-    <div class="ket">${batal?`Dibatalkan ${jam(t.TUTUP_WAKTU)}${t.PESAN?' · '+esc(t.PESAN):''}`:`Lapor ${jam(t.WAKTU_LAPOR)} → Nyala ${jam(t.SELESAI_WAKTU)} · <b>${fmtUmur(umur(t))}</b>${t.PETUGAS?' · 👷 '+esc(t.PETUGAS):''}`}</div>${siap&&t.PESAN?`<div class="ket kurang">💬 ${esc(t.PESAN)}</div>`:''}
+    <div class="ket">${batal?`Dibatalkan ${jam(t.TUTUP_WAKTU)}${t.PESAN?' · '+esc(t.PESAN):''}`:`Lapor ${jam(t.WAKTU_LAPOR)} → Nyala ${jam(t.SELESAI_WAKTU)} · <b>${fmtUmur(umur(t))}</b>${t.PETUGAS?' · 👷 '+esc(t.PETUGAS):''}${kantor()&&pilFoto(t)?' '+pilFoto(t):''}`}</div>${siap&&t.PESAN?`<div class="ket kurang">💬 ${esc(t.PESAN)}</div>`:''}
     ${siap&&bolehTutup()?`<div class="acts satu">${t.HP?b('hubungi','📞','Hubungi'):''}${b('tutup','✅','Tutup WO','good')}</div>`:''}</article>`;
 }
 function kartu(t){
@@ -450,10 +450,69 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&mBatal)mBatal()});
 const ringkas = t => `<p class="muted small"><b class="idbesar">${esc(t.IDPEL)}</b><br>${esc(t.NAMA)}<br>${esc(tanpaAcuan(t.ALAMAT))}</p>`;
 const pilihJenis = v => `<label>Jenis<select name="jenis" required><option value="">Pilih jenis</option>${opsiJenis(v)}</select></label>`;
 
-const isiFoto = '<div id="fWrap"><div class="fjudul">Foto meter menyala</div><div class="pilihfoto"><label class="btn">📸 Kamera<input type="file" id="fFoto" accept="image/*" capture="environment"></label><label class="btn">🖼️ Galeri<input type="file" id="fGaleri" accept="image/*"></label></div><img id="fPrev" alt="Pratinjau foto" hidden></div>';
-function pasangFoto(simpan){
-  $('fFoto').onchange=$('fGaleri').onchange=async e=>{const x=e.target.files[0];if(!x)return;e.target.value='';simpan('');$('fPrev').hidden=true;$('mErr').textContent='';
-    try{const f=await kecilkan(x);if(!$('fPrev'))return;simpan(f);$('fPrev').src=f;$('fPrev').hidden=false}catch(err){if($('mErr'))$('mErr').textContent='Foto tidak bisa dibaca. Coba foto lain.'}};
+const isiFoto = '<div id="fWrap"><div class="fjudul">Foto meter menyala</div><div class="pilihfoto"><label class="btn">📸 Kamera<input type="file" id="fFoto" accept="image/*" capture="environment"></label><label class="btn">🖼️ Galeri<input type="file" id="fGaleri" accept="image/*"></label></div><p class="kurang small" id="fInfo" role="status"></p><img id="fPrev" alt="Pratinjau foto" hidden></div>';
+function pasangFoto(t,simpan){ // simpan(foto, info): info = sumber|waktu|lat|lng|akurasi, dicatat server v1.34 ke atas. Hasil: fungsi menunggu cap selesai, false bila jendela sudah ditutup
+  let ke=0,siap=Promise.resolve();const gbr=$('fPrev');
+  const proses=async(x,kamera)=>{
+    const n=++ke,masih=()=>n===ke&&gbr.isConnected,pesan=m=>{$('mErr').textContent=m};
+    simpan('','');$('fPrev').hidden=true;pesan('');
+    const w=kini(),baru=kamera&&!(x.lastModified&&Date.now()-x.lastModified>3e5); // file lama lewat tombol Kamera tetap dianggap galeri
+    try{
+      const c=await kecilkan(x);let p=null;
+      if(baru){if(!masih())return;$('fInfo').textContent='📍 Membaca lokasi…';p=await lokasi(true).catch(()=>S.pos&&Date.now()-S.pos.t<6e4?S.pos:null)}
+      if(!masih())return;
+      capFoto(c,t,baru,w,p);const f=c.toDataURL('image/jpeg',.75);
+      simpan(f,[baru?'KAMERA':'GALERI',new Date(w).toISOString(),p?p.la.toFixed(6):'',p?p.lo.toFixed(6):'',p?Math.round(p.acc):''].join('|'));
+      $('fPrev').src=f;$('fPrev').hidden=false;
+      $('fInfo').textContent=baru?(p?'':'⚠️ Lokasi tidak terbaca. Nyalakan GPS dan izin lokasi, lalu foto ulang.'):'⚠️ Foto galeri: waktu dan lokasinya tidak bisa dipastikan.';
+    }catch(err){if(masih()){$('fInfo').textContent='';pesan('Foto tidak bisa dibaca. Coba foto lain.')}}
+  };
+  const pilih=kamera=>e=>{const x=e.target.files[0];if(!x)return;e.target.value='';siap=proses(x,kamera)};
+  $('fFoto').onchange=pilih(true);$('fGaleri').onchange=pilih(false);
+  return async()=>{await siap;return gbr.isConnected};
+}
+const JAUH=100; // meter; foto lebih jauh dari ini (setelah dikurangi akurasi GPS) diberi tanda
+const jauhFoto = (d,acc) => d-acc>JAUH;
+function bacaInfoFoto(t){
+  const [sumber,waktu,la,lo,acc]=String(t.FOTO_INFO||'').split('|');if(!sumber)return null;
+  const gps=!!la&&!!lo,d=gps&&t.LAT!==''&&t.LNG!==''?jarak(+la,+lo,+t.LAT,+t.LNG):null;
+  return {sumber,waktu,gps,la:+la,lo:+lo,acc:+acc||0,d};
+}
+function pilFoto(t){ // tanda kecil untuk kantor: foto diambil di dekat pelanggan atau tidak
+  const i=bacaInfoFoto(t);if(!i||!t.FOTO_ID)return'';
+  const [isi,cls]=i.sumber!=='KAMERA'?['🖼️ Galeri','warn']:!i.gps?['📍 Tanpa GPS','warn']:i.d===null?['📍 Ada GPS','info']:['📍 '+fmtJarak(i.d),jauhFoto(i.d,i.acc)?'bad':'ok'];
+  return `<span class="badge ${cls}">${isi}</span>`;
+}
+function ketFoto(t){
+  const i=bacaInfoFoto(t);if(!i)return'';
+  if(i.sumber!=='KAMERA')return'<p class="kurang small">🖼️ Foto dari galeri. Waktu dan lokasinya tidak bisa dipastikan.</p>';
+  return `<p class="small">🕒 ${jam(i.waktu)} · ${i.gps?(i.d===null?'Tikor pelanggan kosong':`${fmtJarak(i.d)} dari tikor pelanggan`)+`, akurasi ±${i.acc} m`:'<span class="kurang">Lokasi tidak terbaca</span>'}</p>${i.gps?`<a class="btn wide" target="_blank" rel="noopener" href="https://maps.google.com/?q=${i.la},${i.lo}">🗺️ Lihat titik foto di peta</a>`:''}`;
+}
+function capFoto(c,t,baru,w,p){ // cap di bagian bawah foto; sketsa digambar sendiri, koordinat tidak dikirim ke layanan peta
+  const g=c.getContext('2d'),u=Math.min(c.width,c.height)/100,h=27*u,y0=c.height-h,kotak=h-4*u,ada=t.LAT!==''&&t.LNG!=='',d=p&&ada?jarak(p.la,p.lo,+t.LAT,+t.LNG):null;
+  g.fillStyle='rgba(0,0,0,.66)';g.fillRect(0,y0,c.width,h);g.textBaseline='middle';
+  const tulis=(s,x,y,uk,warna,maks,tebal)=>{do g.font=`${tebal?'700 ':''}${uk*u}px system-ui,sans-serif`;while(g.measureText(s).width>maks&&(uk-=.2)>1.6);g.fillStyle=warna;g.fillText(s,x,y)};
+  let x=2.5*u;
+  if(p){
+    const X=2*u,Y=y0+2*u,cx=X+kotak/2,cy=Y+kotak/2,titik=(a,b,r,warna)=>{g.beginPath();g.arc(a,b,r,0,7);g.fillStyle=warna;g.fill();g.lineWidth=.5*u;g.strokeStyle='#fff';g.stroke()};
+    g.save();g.beginPath();g.rect(X,Y,kotak,kotak);g.clip();g.fillStyle='#e8eef2';g.fillRect(X,Y,kotak,kotak);
+    g.strokeStyle='#c3ced7';g.lineWidth=.25*u;for(let i=1;i<4;i++){g.beginPath();g.moveTo(X+i*kotak/4,Y);g.lineTo(X+i*kotak/4,Y+kotak);g.moveTo(X,Y+i*kotak/4);g.lineTo(X+kotak,Y+i*kotak/4);g.stroke()}
+    // titik tengah = tengah antara foto dan pelanggan, utara di atas
+    const dx=ada?(p.lo-t.LNG)*Math.cos(p.la*Math.PI/180)*111320:0,dy=ada?(p.la-t.LAT)*110574:0,sk=kotak*.29/Math.max(20,(d||0)/2,p.acc*.8),fx=cx+dx/2*sk,fy=cy-dy/2*sk;
+    g.beginPath();g.arc(fx,fy,p.acc*sk,0,7);g.fillStyle='rgba(31,111,235,.2)';g.fill();
+    if(ada){const px=cx-dx/2*sk,py=cy+dy/2*sk;g.setLineDash([u,u]);g.strokeStyle='#57606a';g.lineWidth=.4*u;g.beginPath();g.moveTo(fx,fy);g.lineTo(px,py);g.stroke();g.setLineDash([]);titik(px,py,2*u,'#d1242f')}
+    titik(fx,fy,1.4*u,'#1f6feb');g.textAlign='center';tulis('U ↑',X+kotak-3*u,Y+2.4*u,2.6,'#24292f',9*u,1);g.restore();g.textAlign='left';
+    x=X+kotak+2.5*u;
+  }
+  const maks=c.width-x-2*u,q=n=>y0+h*n,tgl=new Date(w).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' WIB';
+  tulis(baru?tgl:'FOTO DARI GALERI',x,q(.14),4.6,baru?'#fff':'#ffd200',maks,1);
+  if(!baru){tulis('Waktu dan lokasi foto tidak bisa dipastikan',x,q(.34),3.3,'#ffd200',maks);tulis('Dipilih '+tgl,x,q(.52),3.1,'#fff',maks)}
+  else if(!p)tulis('LOKASI TIDAK TERBACA',x,q(.36),3.6,'#ffd200',maks,1);
+  else{
+    tulis(`${p.la.toFixed(6)}, ${p.lo.toFixed(6)} (±${Math.round(p.acc)} m)`,x,q(.34),3.3,'#fff',maks);
+    tulis(d===null?'Tikor pelanggan belum ada':`🔵 Foto  🔴 Pelanggan: ${fmtJarak(d)}`,x,q(.52),3.3,d===null||jauhFoto(d,p.acc)?'#ffd200':'#7ee787',maks,1);
+  }
+  tulis(`IDPEL ${t.IDPEL} · ${noWo(t.NO_TO)}`,x,q(.70),3.1,'#fff',maks);tulis(`${S.sess.nama} · LightGo PLN UP3 Ciputat`,x,q(.87),2.8,'#d0d7de',maks);
 }
 const AKSI = {
   rinci:t=>{S.rinci.has(t.NO_TO)?S.rinci.delete(t.NO_TO):S.rinci.add(t.NO_TO);gambar()},
@@ -470,15 +529,16 @@ const AKSI = {
     if(d.alasan==='Lainnya'&&!d.ket.trim())throw new Error('Isi keterangannya.');
     return kirim('kendala',{no:t.NO_TO,alasan:d.alasan+(d.ket.trim()?' - '+d.ket.trim():''),rencana:dariInput(d.rencana)},'Kendala dicatat')}),
   selesai:t=>{
-    let foto='';
+    let foto='',fotoInfo='',tunggu;
     jendela('Selesaikan WO',ringkas(t)+(t.JENIS==='AMR'?'<label>Cara penyelesaian<select name="cara"><option value="LOKASI">Datang ke lokasi</option><option value="TELEPON">Dipandu lewat telepon</option></select></label>':'')+
-      isiFoto+'<label class="chk"><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Kirim',d=>{
+      isiFoto+'<label class="chk"><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Kirim',async d=>{
       const tel=d.cara==='TELEPON';
       if(tel&&!d.konfirmasi)throw new Error('Untuk penyelesaian lewat telepon, konfirmasi pelanggan wajib dicentang.');
+      if(!tel&&!await tunggu())return false;
       if(!tel&&!foto)throw new Error('Foto meter wajib dilampirkan.');
-      return kirim('selesai',{no:t.NO_TO,cara:tel?'TELEPON':'LOKASI',foto:tel?'':foto,konfirmasi:!!d.konfirmasi},'Terkirim. Menunggu ditutup kantor.',120000)},'good');
+      return kirim('selesai',{no:t.NO_TO,cara:tel?'TELEPON':'LOKASI',foto:tel?'':foto,fotoInfo:tel?'':fotoInfo,konfirmasi:!!d.konfirmasi},'Terkirim. Menunggu ditutup kantor.',120000)},'good');
     const c=document.querySelector('#modal [name=cara]');if(c)c.onchange=()=>{$('fWrap').hidden=c.value==='TELEPON'};
-    pasangFoto(f=>{foto=f});
+    tunggu=pasangFoto(t,(f,i)=>{foto=f;fotoInfo=i});if(t.JENIS!=='AMR')lokasi().catch(()=>{}); // GPS disiapkan lebih awal
   },
   tikor:t=>{
     const lama=t.LAT!==''?[+t.LAT,+t.LNG]:null;let sumber='MANUAL',yakin='';
@@ -492,21 +552,22 @@ const AKSI = {
     const ta=document.querySelector('#modal [name=tk]');ta.oninput=()=>{sumber='MANUAL'};
     $('tkGps').onclick=()=>sibuk($('tkGps'),async()=>{try{const p=await lokasi(true);if(!$('tkInfo'))return;ta.value=`${p.la.toFixed(6)}, ${p.lo.toFixed(6)}`;sumber='GPS';$('tkInfo').textContent=`Akurasi ±${Math.round(p.acc)} m.`+(p.acc>30?' Kurang akurat, coba lagi di tempat terbuka.':'')}catch(e){if($('tkInfo'))$('tkInfo').textContent=e.message}});
   },
-  foto:async(t,b)=>sibuk(b,async()=>{try{const r=await api('foto',{no:t.NO_TO},90000);jendela('Foto penormalan',ringkas(t)+`<img src="${esc(r.data)}" alt="Foto meter">`)}catch(e){toast(e.message)}}),
+  foto:async(t,b)=>sibuk(b,async()=>{try{const r=await api('foto',{no:t.NO_TO},90000);jendela('Foto penormalan',ringkas(t)+`<img src="${esc(r.data)}" alt="Foto meter">`+ketFoto(t))}catch(e){toast(e.message)}}),
   verifikasi:t=>jendela('Verifikasi pelunasan',ringkas(t)+pilihJenis(t.JENIS)+`<label class="chk"><input type="checkbox" name="sis"${t.LEWAT_SISTEM===true?' checked':''}>Tunggu rilis di sistem dulu (AMR selalu)</label><label class="chk"><input type="checkbox" name="lunas" required>Pelunasan sudah saya cek dan sesuai</label>`,'Jadikan WO',d=>kirim('verifikasi',{no:t.NO_TO,jenis:d.jenis,lewatSistem:!!d.sis},'WO siap dikerjakan')),
   sistem:t=>jendela('Rilis di sistem',ringkas(t)+'<label>Hasil<select name="hasil"><option value="lanjut">Sudah dirilis, petugas perlu menindaklanjuti</option><option value="beres">Listrik sudah menyala, tidak perlu petugas</option></select></label><label class="chk" id="sKonf" hidden><input type="checkbox" name="konfirmasi">Pelanggan mengonfirmasi listrik menyala</label>','Simpan',d=>{
       if(d.hasil==='beres'&&!d.konfirmasi)throw new Error('Centang dulu konfirmasi pelanggan.');
       return kirim('sistem',{no:t.NO_TO,beres:d.hasil==='beres',konfirmasi:!!d.konfirmasi},d.hasil==='beres'?'WO ditutup':'WO masuk ke petugas')})||(document.querySelector('#modal [name=hasil]').onchange=e=>{$('sKonf').hidden=e.target.value!=='beres'}),
   tuntas:t=>{ // admin menutup langsung; nama dan jam diisi otomatis
-    let foto='';const bisa=(S.fitur||[]).includes('FOTO_TUNTAS'); // server lama tidak menyimpan foto dari sini
-    jendela('Tutup WO',ringkas(t)+(bisa?isiFoto.replace('menyala','menyala (kalau ada)'):'')+'<label class="chk"><input type="checkbox" name="konfirmasi" required>Listrik pelanggan sudah menyala</label>','Tutup WO',()=>
-      kirim('tuntas',{no:t.NO_TO,oleh:t.PETUGAS||S.sess.nama,waktu:new Date(kini()).toISOString(),konfirmasi:true,foto},'WO ditutup',120000),'good');
-    if(bisa)pasangFoto(f=>{foto=f});
+    let foto='',fotoInfo='',tunggu;const bisa=(S.fitur||[]).includes('FOTO_TUNTAS'); // server lama tidak menyimpan foto dari sini
+    jendela('Tutup WO',ringkas(t)+(bisa?isiFoto.replace('menyala','menyala (kalau ada)'):'')+'<label class="chk"><input type="checkbox" name="konfirmasi" required>Listrik pelanggan sudah menyala</label>','Tutup WO',async()=>{
+      if(bisa&&!await tunggu())return false;
+      return kirim('tuntas',{no:t.NO_TO,oleh:t.PETUGAS||S.sess.nama,waktu:new Date(kini()).toISOString(),konfirmasi:true,foto,fotoInfo},'WO ditutup',120000)},'good');
+    if(bisa)tunggu=pasangFoto(t,(f,i)=>{foto=f;fotoInfo=i});
   },
   tugaskan:t=>jendela('Tunjuk petugas',ringkas(t)+`<label>Petugas<select name="petugas" required><option value="">Pilih petugas</option>${S.petugas.slice().sort((a,b)=>bertugas(b.tim)-bertugas(a.tim)||a.nama.localeCompare(b.nama)).map(p=>`<option value="${esc(p.id)}">${esc(p.nama)} · ${TIM[p.tim]||'tanpa tim'} · ${S.to.filter(x=>x.PETUGAS_ID===p.id&&(x.STATUS==='DIAMBIL'||x.STATUS==='TERKENDALA')).length} WO</option>`).join('')}</select></label>`,'Tunjuk',d=>kirim('tugaskan',{no:t.NO_TO,petugas:d.petugas},'Petugas ditunjuk')),
   tutup:t=>{jendela('Tutup WO',ringkas(t)+(t.FOTO_ID?'<button type="button" class="btn wide" id="tLihat">🖼️ Lihat foto</button><div id="tFoto" class="muted small" hidden></div>':'')+`<label class="chk"><input type="checkbox" name="konfirmasi" required${t.KONFIRMASI===true?' checked':''}>Listrik pelanggan sudah menyala</label>`,'Tutup WO',()=>kirim('tutup',{no:t.NO_TO,konfirmasi:true},'WO ditutup'),'good');
     const l=$('tLihat'),w=$('tFoto');if(l)l.onclick=()=>{ // foto baru diunduh saat diminta
-      l.hidden=true;w.hidden=false;w.textContent='Memuat foto…';api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`},e=>{w.textContent='Foto gagal dimuat: '+e.message;l.hidden=false})}},
+      l.hidden=true;w.hidden=false;w.textContent='Memuat foto…';api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`+ketFoto(t)},e=>{w.textContent='Foto gagal dimuat: '+e.message;l.hidden=false})}},
   kembalikan:t=>jendela('Kembalikan ke petugas',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. foto tidak jelas"></label>','Kembalikan',d=>kirim('kembalikan',{no:t.NO_TO,alasan:d.alasan},'WO dikembalikan')),
   batal:t=>jendela('Batalkan WO',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. ternyata belum lunas"></label>','Batalkan WO',d=>kirim('batal',{no:t.NO_TO,alasan:d.alasan},'WO dibatalkan'),'danger'),
   ubah:t=>jendela('Ubah data',`${bisa3()&&(t.JENIS==='1PH'||t.JENIS==='3PH')?`<label>Jenis<select name="jenis">${['1PH','3PH'].map(k=>`<option value="${k}"${t.JENIS===k?' selected':''}>${IKON[k]} ${JENIS[k]}</option>`).join('')}</select></label>`:''}<label>Nama<input name="nama" value="${esc(t.NAMA)}"></label><label>No. HP (pisahkan dengan /)<input name="hp" value="${esc(t.HP)}"></label><label>Alamat<textarea name="alamat" rows="2">${esc(t.ALAMAT)}</textarea></label><label>Wilayah<input name="wilayah" value="${esc(t.WILAYAH)}"></label><label>Catatan<textarea name="catatan" rows="3">${esc(t.CATATAN)}</textarea></label>`,'Simpan',d=>kirim('ubah',{no:t.NO_TO,data:Object.assign(d,{jenis:d.jenis||t.JENIS,lewatSistem:t.LEWAT_SISTEM===true})},'Data disimpan'))
@@ -519,11 +580,11 @@ function bacaTikor(s){
 async function kecilkan(file){
   const img=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.75);
+  return c;
 }
 function lokasi(segar){return new Promise((ok,no)=>{
   if(!navigator.geolocation)return no(new Error('GPS tidak didukung.'));
-  navigator.geolocation.getCurrentPosition(p=>{S.pos={la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy};ok(S.pos)},e=>no(new Error(e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk aplikasi ini.':'Lokasi belum didapat. Pastikan GPS aktif lalu coba lagi.')),{enableHighAccuracy:true,timeout:15000,maximumAge:segar?0:60000})})}
+  navigator.geolocation.getCurrentPosition(p=>{S.pos={la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy,t:p.timestamp};ok(S.pos)},e=>no(new Error(e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk aplikasi ini.':'Lokasi belum didapat. Pastikan GPS aktif lalu coba lagi.')),{enableHighAccuracy:true,timeout:15000,maximumAge:segar?0:60000})})}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(b){const t=S.to.find(x=>x.NO_TO===b.dataset.no);if(t)AKSI[b.dataset.act](t,b);return}
   const c=e.target.closest('[data-chip]');if(c){S.chip=c.dataset.chip;if(kantor()){$('cari').value='';S.cari=false}gambar();return}
