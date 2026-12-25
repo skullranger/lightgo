@@ -162,7 +162,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.34<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.35<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -472,6 +472,7 @@ function pasangFoto(t,simpan){ // simpan(foto, info): info = sumber|waktu|lat|ln
   return async()=>{await siap;return gbr.isConnected};
 }
 const JAUH=100; // meter; foto lebih jauh dari ini (setelah dikurangi akurasi GPS) diberi tanda
+const tikorUbah = t => t.TIKOR_SUMBER==='TERVERIFIKASI'; // tikor hasil perbaikan lapangan: jarak dekat tidak diberi hijau, karena bisa berasal dari HP yang sama
 const jauhFoto = (d,acc) => d-acc>JAUH;
 function bacaInfoFoto(t){
   const [sumber,waktu,la,lo,acc]=String(t.FOTO_INFO||'').split('|');if(!sumber)return null;
@@ -480,13 +481,13 @@ function bacaInfoFoto(t){
 }
 function pilFoto(t){ // tanda kecil untuk kantor: foto diambil di dekat pelanggan atau tidak
   const i=bacaInfoFoto(t);if(!i||!t.FOTO_ID)return'';
-  const [isi,cls]=i.sumber!=='KAMERA'?['🖼️ Galeri','warn']:!i.gps?['📍 Tanpa GPS','warn']:i.d===null?['📍 Ada GPS','info']:['📍 '+fmtJarak(i.d),jauhFoto(i.d,i.acc)?'bad':'ok'];
-  return `<span class="badge ${cls}">${isi}</span>`;
+  const [isi,cls]=i.sumber!=='KAMERA'?['🖼️ Galeri','warn']:!i.gps?['📍 Tanpa GPS','warn']:i.d===null?['📍 Ada GPS','info']:['📍 '+fmtJarak(i.d),jauhFoto(i.d,i.acc)?'bad':tikorUbah(t)?'info':'ok'];
+  return `<span class="badge ${cls}">${isi}${i.d!==null&&i.sumber==='KAMERA'&&tikorUbah(t)?' · tikor diubah':''}</span>`;
 }
 function ketFoto(t){
   const i=bacaInfoFoto(t);if(!i)return'';
   if(i.sumber!=='KAMERA')return'<p class="kurang small">🖼️ Foto dari galeri. Waktu dan lokasinya tidak bisa dipastikan.</p>';
-  return `<p class="small">🕒 ${jam(i.waktu)} · ${i.gps?(i.d===null?'Tikor pelanggan kosong':`${fmtJarak(i.d)} dari tikor pelanggan`)+`, akurasi ±${i.acc} m`:'<span class="kurang">Lokasi tidak terbaca</span>'}</p>${i.gps?`<a class="btn wide" target="_blank" rel="noopener" href="https://maps.google.com/?q=${i.la},${i.lo}">🗺️ Lihat titik foto di peta</a>`:''}`;
+  return `<p class="small">🕒 ${jam(i.waktu)} · ${i.gps?(i.d===null?'Tikor pelanggan kosong':`${fmtJarak(i.d)} dari tikor pelanggan${tikorUbah(t)?' yang sudah diperbaiki di lapangan':''}`)+`, akurasi ±${i.acc} m`:'<span class="kurang">Lokasi tidak terbaca</span>'}</p>${i.gps?`<a class="btn wide" target="_blank" rel="noopener" href="https://maps.google.com/?q=${i.la},${i.lo}">🗺️ Lihat titik foto di peta</a>`:''}`;
 }
 function capFoto(c,t,baru,w,p){ // cap di bagian bawah foto; sketsa digambar sendiri, koordinat tidak dikirim ke layanan peta
   const g=c.getContext('2d'),u=Math.min(c.width,c.height)/100,h=27*u,y0=c.height-h,kotak=h-4*u,ada=t.LAT!==''&&t.LNG!=='',d=p&&ada?jarak(p.la,p.lo,+t.LAT,+t.LNG):null;
@@ -510,7 +511,7 @@ function capFoto(c,t,baru,w,p){ // cap di bagian bawah foto; sketsa digambar sen
   else if(!p)tulis('LOKASI TIDAK TERBACA',x,q(.36),3.6,'#ffd200',maks,1);
   else{
     tulis(`${p.la.toFixed(6)}, ${p.lo.toFixed(6)} (±${Math.round(p.acc)} m)`,x,q(.34),3.3,'#fff',maks);
-    tulis(d===null?'Tikor pelanggan belum ada':`🔵 Foto  🔴 Pelanggan: ${fmtJarak(d)}`,x,q(.52),3.3,d===null||jauhFoto(d,p.acc)?'#ffd200':'#7ee787',maks,1);
+    tulis(d===null?'Tikor pelanggan belum ada':`🔵 Foto  🔴 Pelanggan: ${fmtJarak(d)}${tikorUbah(t)?' (tikor diubah)':''}`,x,q(.52),3.3,d===null||jauhFoto(d,p.acc)?'#ffd200':tikorUbah(t)?'#79c0ff':'#7ee787',maks,1);
   }
   tulis(`IDPEL ${t.IDPEL} · ${noWo(t.NO_TO)}`,x,q(.70),3.1,'#fff',maks);tulis(`${S.sess.nama} · LightGo PLN UP3 Ciputat`,x,q(.87),2.8,'#d0d7de',maks);
 }
