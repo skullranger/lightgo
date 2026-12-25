@@ -118,6 +118,74 @@ main .panel{margin:0}
 #draf .card{max-width:calc(50% - 6px)}#draf .card:not(:has(~.card)):first-child{max-width:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0 12px}#draf .card:not(:has(~.card)):first-child>.g2{display:contents}#draf .card:not(:has(~.card)):first-child>*{grid-column:span 2}#draf .card:not(:has(~.card)):first-child>:is(.c-top,.note,p){grid-column:1/-1}} /* satu laporan: isian berjajar empat */
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>
+/* Ikon garis: Lucide, (c) Lucide Icons and Contributors, lisensi ISC (https://lucide.dev/license). Pengganti emoji supaya bentuknya sama di semua HP */
+const GBR={"📍": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />", "✅": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "📋": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />", "⚠": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />", "🖼": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" />", "🔔": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "⏰": "<circle cx=\"12\" cy=\"13\" r=\"8\" /> <path d=\"M12 9v4l2 2\" /> <path d=\"M5 3 2 6\" /> <path d=\"m22 6-3-3\" /> <path d=\"M6.38 18.7 4 21\" /> <path d=\"M17.64 18.67 20 21\" />", "📞": "<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\" />", "⚡": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />", "🧭": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\" />", "💬": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\" />", "👷": "<path d=\"M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5\" /> <path d=\"M14 6a6 6 0 0 1 6 6v3\" /> <path d=\"M4 15v-3a6 6 0 0 1 6-6\" /> <rect x=\"2\" y=\"15\" width=\"20\" height=\"4\" rx=\"1\" />", "✋": "<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\" /> <path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\" /> <path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\" /> <path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\" />", "⏳": "<path d=\"M5 22h14\" /> <path d=\"M5 2h14\" /> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\" /> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\" />", "🛠": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\" />", "🔴": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "🟡": "<path d=\"M12 6v6l4 2\" /> <path d=\"M20 12v5\" /> <path d=\"M20 21h.01\" /> <path d=\"M21.25 8.2A10 10 0 1 0 16 21.16\" />", "🔄": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />", "📸": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />", "📡": "<path d=\"M4.9 16.1C1 12.2 1 5.8 4.9 1.9\" /> <path d=\"M7.8 4.7a6.14 6.14 0 0 0-.8 7.5\" /> <circle cx=\"12\" cy=\"9\" r=\"2\" /> <path d=\"M16.2 4.8c2 2 2.26 5.11.8 7.47\" /> <path d=\"M19.1 1.9a9.96 9.96 0 0 1 0 14.1\" /> <path d=\"M9.5 18h5\" /> <path d=\"m8 22 4-11 4 11\" />", "👍": "<path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88\" /> <path d=\"M7 10v12\" />", "✖": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "▶": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "↩": "<path d=\"M9 14 4 9l5-5\" /> <path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\" />", "🧑": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />", "🚩": "<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\" />", "🗺": "<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\" /> <path d=\"M15 5.764v15\" /> <path d=\"M9 3.236v15\" />", "🗑": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "🗂": "<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /> <path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /> <path d=\"M10 12h4\" />", "🕒": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 6v6l4 2\" />", "🔧": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\" />", "🔕": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742\" /> <path d=\"m2 2 20 20\" /> <path d=\"M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05\" />", "🔍": "<path d=\"m21 21-4.34-4.34\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" />", "🔁": "<path d=\"m17 2 4 4-4 4\" /> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /> <path d=\"m7 22-4-4 4-4\" /> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />", "📥": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "📝": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "📊": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "📄": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "🏠": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />", "❓": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" /> <path d=\"M12 17h.01\" />", "✏": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "▼": "<path d=\"m6 9 6 6 6-6\" />", "▲": "<path d=\"m18 15-6-6-6 6\" />", "⏱": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "⋯": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />", "salin": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />"};
+const POLA=/(⚡+|📍|✅|📋|⚠|🖼|🔔|⏰|📞|🧭|💬|👷|✋|⏳|🛠|🔴|🟡|🔄|📸|📡|👍|✖|▶|↩|🧑|🚩|🗺|🗑|🗂|🕒|🔧|🔕|🔍|🔁|📥|📝|📊|📄|🏠|❓|✏|▼|▲|⏱|⋯)\uFE0F?/u;
+const svg=(k,c)=>`<svg class="ik ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${GBR[k]}</svg>`;
+function ikonkan(akar){
+  const w=document.createTreeWalker(akar,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())if(POLA.test(w.currentNode.data)&&!w.currentNode.parentNode.closest('script,style,textarea'))a.push(w.currentNode);
+  a.forEach(n=>{
+    if(n.parentNode.tagName==='OPTION'){n.data=n.data.replace(new RegExp(POLA,'gu'),'').trim();return}
+    const f=document.createDocumentFragment();n.data.split(new RegExp(POLA,'u')).forEach((x,i)=>{if(i%2){const s=document.createElement('template');s.innerHTML=svg(x[0]==='⚡'?'⚡':n.parentNode.closest('.idpel')?'salin':x,{'🔴':'a','🟡':'w'}[x]);f.append(s.content)}else if(x)f.append(x)});
+    n.replaceWith(f)});
+}
+addEventListener('DOMContentLoaded',()=>{ikonkan(document.body);new MutationObserver(r=>r.forEach(x=>x.addedNodes.forEach(n=>{if(!n.isConnected)return;n.nodeType===1?ikonkan(n):n.nodeType===3&&n.parentNode&&ikonkan(n.parentNode)}))).observe(document.body,{childList:true,subtree:true})});
+</script>
+<style>
+/* ===== Tampilan v1.38: lapisan di atas gaya dasar, urutannya jangan ditukar ===== */
+:root{--bg:#0d1319;--card:#17212b;--card2:#22303c;--line:#3a4a59;--text:#f1f5f8;--muted:#adbac6;--accent:#3db4ee;--accent-t:#03141e;--danger:#ff8f87;--ok:#4fc868;--warn:#f4bd55;--merah:#4a2023;--kuning:#43341a}
+html[data-theme=light]{--bg:#e6ecf1;--card:#fff;--card2:#f1f5f8;--line:#aebbc7;--text:#0b151e;--muted:#3f4d5a;--accent:#07608f;--accent-t:#fff;--danger:#a81f18;--ok:#116b28;--warn:#734600;--merah:#fbdcda;--kuning:#fdeac4}
+body{font-size:16px}
+.ik{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.24em;flex:none}
+.ik.a{color:var(--danger)}.ik.w{color:var(--warn)}
+button,a,label,summary{touch-action:manipulation}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.icon{height:46px;min-width:46px;border-radius:12px;font-size:18px}.brand small,.small,.ket,.meta,.note,p.cat{font-size:14px}
+.btn{min-height:48px;border-radius:12px;font-size:15px;gap:7px;border-color:var(--line)}.btn.primary,.btn.good,html[data-theme=dark] .btn.good{font-weight:700}html[data-theme=light] .btn.good{color:#fff}
+.btn:active,.chip:active,.mini:active,nav button:active{filter:brightness(.88)}
+input,select,textarea{font-size:16px;border-radius:12px;min-height:48px}::placeholder{color:var(--muted);opacity:1}
+/* kartu WO: pita atas menunjukkan batas waktu */
+.card.kecil{padding:0 14px 14px;border-radius:16px;overflow:hidden}.card.kecil.beres{padding-top:0}
+.card.kecil .c-top{margin:0 -14px;padding:9px 14px;gap:6px 8px;border-bottom:1px solid var(--line)}
+.card.merah .c-top{background:var(--merah);border-color:transparent}.card.kuning .c-top{background:var(--kuning);border-color:transparent}
+#draf .card.merah .c-top{background:none}
+.umur{font-size:16px}.umur small{font-size:14px;font-weight:600;margin-left:6px}.umur small::before{content:"· "}
+.badge{font-size:13px;padding:3px 9px;display:inline-flex;align-items:center;gap:4px}.merah .c-top .badge.bad,.kuning .c-top .badge.warn{background:var(--card)}
+.badge.warn{background:var(--kuning)}.badge.bad{background:var(--merah)}
+.badge.jenis{padding:3px 9px}.badge.j1PH{background:#1a5fd0}.badge.j3PH{background:#0c665e}.badge.jAMR{background:#6d33cf}.badge.jenis,.badge.close{color:#fff}
+.kecil .idpel{font-size:25px;padding:10px 0 2px;min-height:44px;display:flex;align-items:center;gap:10px}.kecil .idpel span{font-size:18px;color:var(--accent);line-height:1}
+.kecil .nama{font-size:16px;font-weight:600}.beres .nama{margin-top:10px}.beres .nama b{font-size:19px}
+.kecil .baris{font-size:15px;margin-top:6px;line-height:1.45}.kecil .baris>i{color:var(--muted);font-size:16px}.kecil .redup{font-size:14px}.kecil .kurang>i{color:var(--warn)}
+.acts.satu{gap:8px;margin-top:14px}.acts.satu .btn{font-size:15px;padding:6px 4px;gap:6px}.acts.satu .btn>i{font-size:17px;line-height:1}
+.acts.satu .btn.primary,.acts.satu .btn.good{flex-grow:1.45}
+/* aksi tambahan: ikon di atas tulisan, supaya tulisannya tidak perlu dikecilkan */
+.acts.dua-b{gap:8px;margin-top:8px}.acts.dua-b .btn{flex-direction:column;font-size:13px;font-weight:600;gap:3px;min-height:54px;background:transparent}.acts.dua-b .btn>i{font-size:18px}
+.mini{min-height:44px;min-width:44px;font-size:14px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:5px}.kanan{gap:8px}
+.lain .btn{font-size:14px}
+/* tab */
+.chips.kotak{gap:8px;padding-bottom:4px}.chips.rata.kotak .chip{border-radius:14px;padding:8px 2px;min-height:62px;background:var(--card)}
+.chips.rata.kotak .chip.on{background:var(--accent)}.chip b{font-size:22px}.chips.kotak .chip span{font-size:13px;font-weight:600}.chips.kotak .chip span .ik{display:none}
+nav button{font-size:13px;font-weight:600;padding:8px 0 10px}nav button span{width:56px;margin:0 auto 2px;padding:3px 0;border-radius:16px;font-size:19px;line-height:1.2}nav button.active{font-weight:700}nav button.active span{background:var(--accent);color:var(--accent-t)}
+/* isian */
+label{font-size:14px;font-weight:600}label input,label select,label textarea{font-weight:400;margin-top:6px}label.chk{font-weight:500;font-size:16px;min-height:48px}label.chk input{width:24px;height:24px;min-height:0}
+label em{font-style:normal;font-weight:500;color:var(--danger)}
+.psn{display:flex;gap:6px;margin-top:6px;color:var(--warn);font-size:14px;font-weight:500;line-height:1.35}.psn .ik{margin-top:2px}.psn.a{color:var(--danger)}
+label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) input{border-color:var(--danger)}
+.bantu summary{font-size:15px;min-height:44px;display:flex;align-items:center;gap:7px}
+.idbesar{font-size:22px}#modal .ringkas{font-size:15px}td,th{padding:10px 4px;font-size:15px}th{font-size:14px}
+.pilihfoto .btn{min-height:64px;font-size:16px;color:var(--text)}
+@media(min-width:1000px){body{padding-left:92px}nav{width:92px}nav button:hover,nav button.active{background:none}nav button.active{color:var(--text)}
+.btn,.acts.satu .btn{min-height:44px}.acts.dua-b .btn{min-height:50px}.chips.rata.kotak .chip{min-height:60px}#daftar{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}}
+/* dirapatkan supaya kartu tidak kebesaran */
+.idbar{display:flex;align-items:center;justify-content:space-between;gap:8px}.idbar .badge{flex:none}
+.card.kecil{padding-bottom:12px}.card.kecil .c-top{padding:7px 14px}.kecil .idpel{padding:2px 0 0;margin-bottom:-4px}.kecil .baris{margin-top:4px}
+.acts.satu{margin-top:10px}.acts.satu:not(.dua-b) .btn{flex:1 1 auto;padding:6px 8px}.acts.satu:not(.dua-b) .btn.primary,.acts.satu:not(.dua-b) .btn.good{flex-grow:2}.acts.satu.dua-b .btn{min-height:50px}
+#ruteBar:not(:empty){margin-top:10px}#awasTeks .ik.w{margin-left:8px}
+.g2:has([type=datetime-local]){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.g2 input{padding:10px}
+@media(max-width:480px){.chips.kotak{gap:6px}#chips:has([data-chip=proses]) .chip{padding-inline:0}#chips [data-chip=tahan]{padding-inline:10px!important}#chips:has([data-chip=proses]) .chip span{font-size:12px;letter-spacing:-.2px}}
+@media(max-width:375px){.acts.satu:not(.dua-b) .btn{font-size:14px;gap:5px;padding:6px 5px}.umur small{margin-left:4px}}
+</style>
 </head>
 <body>
 <div id="gate"><div class="gbox">
@@ -164,7 +232,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.37<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.38<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -262,6 +330,7 @@ const tanda = t => t.NO_TO+'|'+(kantor()?t.SELESAI_WAKTU:t.STATUS==='BARU'?t.SIA
 const umur = t => ((t.SELESAI_WAKTU?new Date(t.SELESAI_WAKTU).getTime():kini())-new Date(t.WAKTU_LAPOR).getTime())/60000;
 const fmtUmur = m => {m=Math.max(0,Math.floor(m));return m<60?`${m} mnt`:m<2880?`${Math.floor(m/60)} j ${p2(m%60)} mnt`:`${Math.floor(m/1440)} hari`};
 const tingkat = t => {const m=umur(t);return m>=+S.atur.BATAS_MENIT?'merah':m>=+S.atur.PERINGATAN_MENIT?'kuning':''};
+const sisa = t => {const n=+S.atur.BATAS_MENIT-umur(t);return !S.atur.BATAS_MENIT?'':n<=0?`lewat ${fmtUmur(-n)}`:tingkat(t)?`sisa ${fmtUmur(n)}`:''};
 const telatAmbil = t => t.STATUS==='BARU'&&(kini()-new Date(t.SIAP_WAKTU).getTime())/60000>=+S.atur.BATAS_AMBIL_MENIT;
 function serah(t){ // WO masih dipegang petugas yang jam tugasnya sudah selesai
   if(t.STATUS!=='DIAMBIL')return false;
@@ -395,8 +464,8 @@ function kartu(t){
   const beres=t.SELESAI_WAKTU?`Selesai ${jam(t.SELESAI_WAKTU)}`+(kt?` ${{TELEPON:'lewat telepon',LUAR_APLIKASI:''}[t.CARA_SELESAI]??'lewat kunjungan'}`.trimEnd():''):'';
   const cap=kt?!buka(t)||!!$('cari').value.trim()||['VERIFIKASI','SISTEM','TERKENDALA','BATAL'].includes(t.STATUS):!(t.STATUS==='BARU'||(ku&&t.STATUS==='DIAMBIL'));
   return `<article class="card kecil ${buka(t)?tingkat(t):''}">
-    <div class="c-top">${S.nomor&&S.nomor.has(t.NO_TO)?`<span class="nomor" aria-label="Kunjungan ke-${S.nomor.get(t.NO_TO)}">${S.nomor.get(t.NO_TO)}</span>`:''}<span class="umur">⏱️ ${fmtUmur(umur(t))}</span>${pilJenis(t.JENIS)}${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${kt&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${cap?`<span class="badge st ${st[1]}">${!kt&&t.STATUS==='SELESAI'?'⏳ Tunggu ditutup':st[0]}</span>`:''}</div>
-    <button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>
+    <div class="c-top">${S.nomor&&S.nomor.has(t.NO_TO)?`<span class="nomor" aria-label="Kunjungan ke-${S.nomor.get(t.NO_TO)}">${S.nomor.get(t.NO_TO)}</span>`:''}<span class="umur">⏱️ ${fmtUmur(umur(t))}${buka(t)&&sisa(t)?`<small>${sisa(t)}</small>`:''}</span>${berulang(t)?`<span class="badge bad">🔁 Berulang${xUlang(t)}</span>`:''}${serah(t)?'<span class="badge warn">🔄 Lewat jam tugas</span>':''}${kt&&telatAmbil(t)?'<span class="badge bad">⏰ Lama belum diambil</span>':''}${cap?`<span class="badge st ${st[1]}">${!kt&&t.STATUS==='SELESAI'?'⏳ Tunggu ditutup':st[0]}</span>`:''}</div>
+    <div class="idbar"><button class="idpel" data-act="salinid" data-no="${no}" title="Salin IDPEL" aria-label="Salin IDPEL ${esc(t.IDPEL)}">${esc(t.IDPEL)} <span aria-hidden="true">📋</span></button>${pilJenis(t.JENIS)}</div>
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',lihat?esc(tanpaAcuan(t.ALAMAT)||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
     ${!lihat&&al.acuan?baris('🚩',`<span class="dua">${esc(al.acuan)}</span>`):''}
@@ -417,9 +486,9 @@ function gambar(){
   $('btnBunyi').textContent=ls.get('bunyi',true)?'🔔':'🔕';
   const C=chips();if(!C.some(c=>c[0]===S.chip))S.chip=C[0][0];
   const kt=kantor(),O=S.to.filter(buka),k=$('cari').value.trim().toLowerCase();
-  $('chips').classList.toggle('kotak',kt);
+  $('chips').classList.add('kotak');
   $('chips').innerHTML=C.map(c=>{const T=S.to.filter(c[2]),[ik,...nm]=c[1].split(' '),w=kt&&T.filter(buka).map(tingkat);
-    return `<button class="chip${c[0]===S.chip&&!(kt&&k)?' on':''}" data-chip="${c[0]}">${kt?`<b class="${w.includes('merah')?'a':w.includes('kuning')||c[0]==='tahan'?'w':''}">${T.length}</b><span>${ik} ${nm.join(' ')}</span>`:`${c[1]} ${T.length}`}</button>`}).join('');
+    return `<button class="chip${c[0]===S.chip&&!(kt&&k)?' on':''}" data-chip="${c[0]}"><b class="${w&&w.includes('merah')?'a':w&&w.includes('kuning')||c[0]==='tahan'?'w':''}">${T.length}</b><span>${ik} ${nm.join(' ')}</span></button>`}).join('');
   const n=f=>O.filter(f).length,awas=[[n(t=>tingkat(t)==='merah'),'🔴','lewat batas'],[n(t=>tingkat(t)==='kuning'),'🟡','mendekati batas'],[n(t=>t.STATUS==='TERKENDALA'),'⚠️','terkendala']].filter(x=>x[0]);
   const kett=kt?ketTikor():'';$('infoTikor').hidden=!kett;$('infoTikor').textContent=kett;
   $('awas').hidden=!kt;$('awasTeks').textContent=awas.length?awas.map(x=>`${x[1]} ${x[0]} ${x[2]}`).join('  '):O.length?'👍 Semua dalam batas waktu':'';
@@ -765,16 +834,18 @@ function infoDil(){$('dilInfo').textContent=dil?`Data DIL dari GERCEP aktif (${d
 const cekKini = r => r.cek.filter(c=>!((/^Nama tidak/.test(c)&&r.nama)||(/^No\. HP tidak/.test(c)&&r.hp)||(/^Alamat tidak/.test(c)&&r.alamat)||(/^IDPEL harus/.test(c)&&/^\d{12}$/.test(r.idpel))));
 function gambarDraf(){
   const ak=document.activeElement,di=ak&&ak.dataset&&ak.dataset.k&&{d:ak.dataset.d,k:ak.dataset.k,a:ak.type==='text'||ak.type==='textarea'?ak.selectionStart:null}; // yang sedang diketik tidak terputus
-  const f=(i,k,l,x)=>`<label>${l}<input data-d="${i}" data-k="${k}" value="${esc(S.draf[i][k])}" ${x||''}></label>`;
+  const f=(i,k,l,x)=>{const p=psn(S.draf[i],k);return `<label class="${p?'cek':''}">${l}<input data-d="${i}" data-k="${k}" value="${esc(S.draf[i][k])}" ${x||''}>${p}</label>`};
+  const POS=[['idpel',/^IDPEL harus/],['nama',/^Nama/],['hp',/^No\. HP/],['alamat',/^Alamat/],['waktu',/^Waktu/],['jenis',/3 Phase/]],kol=c=>(POS.find(p=>p[1].test(c))||[])[0];
+  const psn=(r,k)=>{const m=cekKini(r).filter(c=>kol(c)===k);return m.length?`<span class="psn ${k==='idpel'?'a':''}" role="alert">${svg('⚠')}<span>${m.map(esc).join('. ')}</span></span>`:''};
   $('draf').innerHTML=S.draf.map((r,i)=>{
     const bad=!/^\d{12}$/.test(r.idpel),d=r.dil,terbuka=S.to.find(t=>t.IDPEL===r.idpel&&buka(t));
     return `<div class="card ${bad?'merah':''}"><div class="c-top"><b>Laporan ${i+1}</b>${terbuka?`<span class="badge bad">Akan digabung ke ${esc(noWo(terbuka.NO_TO))}</span>`:''}<button class="mini kanan" data-hapus="${i}">🗑️ Hapus</button></div>
-    ${perluCari(r)&&(cariJalan||galatCari)?`<p class="small ${cariJalan?'muted':'kurang'}">${cariJalan?'⏳ Mengambil data dari GERCEP…':'⚠️ Data GERCEP belum terambil: '+esc(galatCari)}</p>`:''}${cekKini(r).length?`<div class="note">${cekKini(r).map(esc).join('\n')}</div>`:''}
-    <div class="g2">${f(i,'idpel','IDPEL','inputmode="numeric" maxlength="16"')}${f(i,'noLaporan','No. laporan')}${f(i,'nama','Nama')}${f(i,'hp','No. HP','inputmode="tel"')}</div>
-    <label>Alamat<textarea rows="2" data-d="${i}" data-k="alamat">${esc(r.alamat)}</textarea></label>
-    <div class="g2">${f(i,'wilayah','Wilayah')}<label>Waktu lapor<input type="datetime-local" data-d="${i}" data-k="waktu" value="${inputWkt(r.waktu||kini())}"></label></div>
+    ${perluCari(r)&&(cariJalan||galatCari)?`<p class="small ${cariJalan?'muted':'kurang'}">${cariJalan?'⏳ Mengambil data dari GERCEP…':'⚠️ Data GERCEP belum terambil: '+esc(galatCari)}</p>`:''}${cekKini(r).filter(c=>!kol(c)).length?`<div class="note">${cekKini(r).filter(c=>!kol(c)).map(esc).join('\n')}</div>`:''}
+    <div class="g2">${f(i,'idpel','IDPEL <em>wajib</em>','inputmode="numeric" maxlength="16"')}${f(i,'noLaporan','No. laporan')}${f(i,'nama','Nama')}${f(i,'hp','No. HP','inputmode="tel"')}</div>
+    <label>Alamat<textarea rows="2" data-d="${i}" data-k="alamat">${esc(r.alamat)}</textarea>${psn(r,'alamat')}</label>
+    <div class="g2">${f(i,'wilayah','Wilayah')}<label>Waktu lapor<input type="datetime-local" data-d="${i}" data-k="waktu" value="${inputWkt(r.waktu||kini())}">${psn(r,'waktu')}</label></div>
     <label>Catatan<textarea rows="2" data-d="${i}" data-k="catatan">${esc(r.catatan)}</textarea></label>
-    <label>Jenis WO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${opsiJenis(r.jenis)}</select></label>
+    <label>Jenis WO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${opsiJenis(r.jenis)}</select>${psn(r,'jenis')}</label>
     ${d?`<p class="muted small">Data GERCEP: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
     <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.jenis==='AMR'?' checked disabled':r.lewatSistem?' checked':''}>Tunggu rilis di sistem dulu${r.jenis==='AMR'?' (wajib untuk AMR)':''}</label>
     ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}${r.asli?`<details class="bantu"${r.buka?' open':''} data-asli="${i}"><summary>📄 Lihat teks asli</summary><p class="cat">${esc(r.asli)}</p></details>`:''}</div>`}).join('')+
