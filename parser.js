@@ -58,16 +58,32 @@ const PARSER = (() => {
     const l = line.replace(/^[\s*_•\-–>\d.)]*(?=[A-Za-z])/, '').replace(/[*_]/g, '');
     for (const [k, re] of LABEL) {
       const m = re.exec(l); if (!m) continue;
-      const sisa = l.slice(m[0].length), t = /^\s*[:=]\s*(.*)$/.exec(sisa);
+      const sisa = l.slice(m[0].length), t = /^(?:\s*[:=]|\s+[-–](?=\s))\s*(.*)$/.exec(sisa);
       if (t) return [k, t[1]];
+      if (!sisa.trim() && k !== 'jenis' && k !== 'pelapor') return [k, '']; // label sendirian, isinya di baris berikut
       if ((k === 'idpel' || k === 'hp') && /^[\s.]*[+\d]/.test(sisa)) return [k, sisa.trim()];
     }
     const u = /^([A-Za-z][A-Za-z ./]{1,28}?)\s*:\s*(.*)$/.exec(l);
     return u ? ['lain', u[2] ? `${u[1]}: ${u[2]}` : ''] : null;
   }
 
+  function tabel(lines) { // tempelan dari Excel yang ada judul kolomnya: tiap baris menjadi laporan berlabel
+    const out = []; let H = null;
+    for (const l of lines) {
+      const c = l.split('\t').map(x => x.trim());
+      if (c.length < 2) { if (l.trim()) H = null; out.push(l); continue; }
+      const judul = c.map(x => { const y = label(x); return y && !y[1] ? x.replace(/\s*:$/, '') : ''; });
+      if (judul.filter(Boolean).length > 1 && !ids(l).length) { H = c; continue; }
+      if (H) { out.push('', ...c.map((x, i) => x && `${H[i] || 'Catatan'}: ${x}`).filter(Boolean), ''); } else out.push(l);
+    }
+    return out;
+  }
+  function belah(l) { // satu baris berisi semuanya: "Idpel: 5.., Nama: .., Alamat: .." atau "idpel 5.. an Budi alamat Jl .. hp 08.."
+    const re = /(?:^|[\s,;|]+)((?:id\s*pel(?:anggan)?|a\.?n\.?|atas nama|nama(?: pelanggan)?|alamat|(?:no\.?\s*)?(?:hp|telp|wa)|keluhan|keterangan|ket)\b\.?)\s*[:=]?\s+(?=\S)/gi;
+    return (l.match(re) || []).length < 2 ? [l] : l.replace(re, (m, k) => `\n${k}: `).split('\n').filter(x => x.trim());
+  }
   function pecah(teks) {
-    const lines = teks.replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ').split('\n');
+    const lines = tabel(teks.replace(/\r\n?/g, '\n').replace(/^[ \t]*(?:>[ \t]?)+/gm, '').replace(/：/g, ':').replace(/[\u200b-\u200f\ufeff\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ').split('\n'));
     const isi = b => ids(b.join('\n')).length || b.some(l => { const x = label(l); return x && x[0] !== 'lain'; });
     let blok = [], cur = [];
     for (let i = 0; i < lines.length; i++) {
@@ -78,7 +94,7 @@ const PARSER = (() => {
     blok.push(cur);
     // satu blok bisa memuat beberapa pelanggan: pisah per paragraf, atau di baris IDPEL berikutnya
     const out = [];
-    for (const b of blok) {
+    for (const b of blok.flatMap(perPola)) {
       if (ids(b.join('\n')).length < 2 || satuLaporan(b)) { out.push(b); continue; }
       const para = b.join('\n').split(/\n\s*\n/).map(p => p.split('\n'));
       const kelompok = para.every(p => ids(p.join('\n')).length <= 1) && para.length > 1 ? gabungPara(para) : [b];
@@ -96,6 +112,25 @@ const PARSER = (() => {
     }
     return out;
   }
+  function perPola(b) { // tanpa judul: label pertama (mis. Nama atau No. laporan) yang muncul lagi menandai pelanggan berikutnya
+    const L = b.map(label), kunci = x => x && ['noLaporan', 'waktu', 'idpel', 'nama', 'alamat', 'hp'].includes(x[0]), awal = L.findIndex(kunci);
+    if (awal < 0) return [b];
+    const idDi = i => L[i] && L[i][0] === 'idpel' && /\d{4}/.test(L[i][1] || b[i + 1] || ''), titik = [];
+    let punyaId = false;
+    for (let i = awal; i < b.length; i++) {
+      if (i > awal && punyaId && kunci(L[i]) && L[i][0] === L[awal][0] && (L[i][0] !== 'noLaporan' || /\d{6}/.test(L[i][1]))) {
+        let j = i; while (j < b.length && !idDi(j) && !(j > i && kunci(L[j]) && L[j][0] === L[awal][0])) j++;
+        if (j < b.length && idDi(j) && lengkap(L, j, L[awal][0])) { titik.push(i); punyaId = false; }
+      }
+      if (idDi(i)) punyaId = true;
+    }
+    return titik.length ? [0].concat(titik).map((t, n) => b.slice(t, titik[n])) : [b];
+  }
+  function lengkap(L, i, pola) { // baris IDPEL yang disebut sepintas di keterangan tidak diikuti data pelanggan
+    if (pola !== 'idpel') return true;
+    for (let j = i + 1; j < L.length; j++) if (L[j]) { if (L[j][0] === 'idpel') return false; if (['nama', 'alamat', 'hp'].includes(L[j][0])) return true; if (L[j][0] === 'catatan') return false; }
+    return false;
+  }
   function awalLaporan(lines, i) { // "mohon tindak lanjut" juga dipakai di isi laporan: jadi judul hanya kalau sesudahnya ada data pelanggan
     if (WA.test(lines[i])) return true;
     let j = i - 1; while (j >= 0 && !lines[j].trim()) j--;
@@ -110,15 +145,17 @@ const PARSER = (() => {
     return false;
   }
   function satuLaporan(b) { // satu laporan APKT yang keterangannya menyebut IDPEL lain: jangan dipotong
-    let k = null, ada = false, no = 0, nama = 0, luar = false; const pel = new Set();
+    let k = null, ada = false, no = 0, nama = 0, luar = false, bagian = false; const pel = new Set();
     for (const l of b) {
       if (!l.trim()) { if (ada) k = null; continue; }
-      const x = label(l);
+      let x = label(l);
+      if (x && x[0] === 'catatan' && !x[1].trim() && pel.size) bagian = true; else if (bagian) x = null;
+      if (bagian && !x) k = 'catatan';
       if (x) { k = x[0]; ada = !!x[1].trim(); if (k === 'noLaporan') no++; if (k === 'nama') nama++; } else ada = true;
       const id = ids(l);
       if (k === 'idpel') id.forEach(i => pel.add(i)); else if (id.length && k !== 'catatan' && k !== 'lain') luar = true;
     }
-    return no === 1 && nama <= 1 && pel.size >= 1 && !luar;
+    return (no === 1 || (!no && bagian)) && nama <= 1 && pel.size >= 1 && !luar;
   }
   function gabungPara(para) { // paragraf tanpa IDPEL ikut laporan sebelumnya
     const r = [];
@@ -127,16 +164,23 @@ const PARSER = (() => {
   }
 
   function baca(blok) {
-    let teks = blok.join('\n'); const semua = teks;
+    const semua = blok.join('\n').replace(/\t/g, ' ');
+    if (blok.filter(l => label(l)).length < 2) blok = blok.flatMap(l => l.includes('\t') ? l.split('\t') : belah(l));
     const r = { noLaporan: '', waktu: '', idpel: '', nama: '', hp: '', alamat: '', wilayah: '', catatan: '', jenis: '', lewatSistem: false, sumber: 'BEBAS', cek: [] };
     const wa = WA.exec(blok.find(l => WA.test(l)) || '');
-    const f = {}, bebas = []; let k = null, n = 0, ada = false; // ada: label terakhir sudah berisi
+    const f = {}, bebas = []; let k = null, n = 0, ada = false, bagian = false; // ada: label terakhir sudah berisi; bagian: sudah masuk Permasalahan/Keterangan
     for (let l of blok) {
       l = l.replace(WA, '');
       if (!l.trim()) { if (k !== 'catatan' || ada) k = null; continue; }
       if (PENUTUP.test(l)) { k = null; continue; }
-      const x = label(l);
-      ada = !x || !!x[1].trim();
+      let x = label(l);
+      const kosong = x && !x[1].trim();
+      if (x && x[0] === 'catatan' && kosong) bagian = true;
+      else if (x && x[0] !== 'catatan' && x[0] !== 'lain' && !kosong && (f[x[0]] || (bagian && f.idpel))) { // "ALAMAT : SESUAI" di keterangan tidak menimpa alamat pelanggan
+        if (!f[x[0]] && x[0] !== 'pelapor' && x[0] !== 'jenis') f[x[0]] = [x[1].trim()];
+        (f.catatan = f.catatan || []).push(satu(l.replace(/[*_]/g, ''))); k = 'catatan'; ada = true; continue;
+      } else if (bagian && f.idpel && x && !kosong) { (f.catatan = f.catatan || []).push(satu(l.replace(/[*_]/g, ''))); k = 'catatan'; ada = true; continue; }
+      ada = !x || !kosong;
       if (x) {
         if (x[0] !== 'lain') n++;
         k = x[0]; if (x[1].trim()) (f[k] = f[k] || []).push(x[1].trim());
@@ -153,6 +197,7 @@ const PARSER = (() => {
     r.hp = hp(g('hp', '\n')).concat(hp(bersih)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' / ');
     r.nama = g('nama') || g('pelapor'); r.alamat = g('alamat'); r.catatan = (f.catatan || []).concat(f.lain || []).join('\n');
     if (g('jenis') && !/^\s*(amr|ami|[13][\s-]*(ph|fas|phas))/i.test(g('jenis'))) r.catatan += (r.catatan ? '\n' : '') + 'Meter: ' + g('jenis');
+    const ikut = satu(g('hp').replace(HP, ' ').replace(/^[\s\-–,;:/|.+]+|[\s\-–,;:/|]+$/g, '')); if (/[a-z]{3}/i.test(ikut)) r.catatan += (r.catatan ? '\n' : '') + ikut; // teks di belakang No. HP
     let sisa = bebas.map(l => satu(l.replace(/^\s*\d{1,2}[.)]\s/, ' ').replace(ID, ' ').replace(NOLAP, ' ').replace(HP, ' ').replace(/[*_]/g, '')).replace(/^[\s\-–,;:/|.]+|[\s\-–,;:/|]+$/g, '')).filter(Boolean);
     if (r.sumber === 'BEBAS') {
       if (sisa.length === 1 && !r.nama) { // satu baris: "Della, Bukit Cinere 142D" atau "Della Jl Durian 21"
@@ -169,6 +214,7 @@ const PARSER = (() => {
     else if (/\b(?:1|satu)[\s-]*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '1PH';
     if (r.jenis === 'AMR' || /shun\s*-?t?rip|shunt\s*trip/i.test(semua)) r.lewatSistem = true;
     if (!/^\d{12}$/.test(r.idpel)) r.cek.push('IDPEL harus 12 digit');
+    if (!r.nama) r.cek.push('Nama tidak ditemukan');
     if (!r.hp) r.cek.push('No. HP tidak ditemukan');
     if (!r.alamat) r.cek.push('Alamat tidak ditemukan');
     if (!r.waktu) r.cek.push('Waktu lapor tidak ada, dipakai waktu sekarang');
@@ -176,15 +222,16 @@ const PARSER = (() => {
     return { r, ada: !!(n || r.idpel), lain: satuLaporan(blok) ? ids(semua).filter(i => i !== r.idpel) : [] };
   }
   function urai(teks) {
-    const out = []; let abai = 0;
+    const out = [], sisa = []; // sisa: teks yang tidak menjadi laporan, ditampilkan supaya tidak ada yang hilang diam-diam
     for (const b of pecah(teks)) {
       if (!b.join('').trim()) continue;
-      const x = baca(b); if (!x.ada) { abai++; continue; }
+      const x = baca(b); x.r.asli = b.join('\n').trim(); if (!x.ada) { sisa.push(x.r.asli); continue; }
       out.push(x.r);
       // IDPEL lain di laporan yang sama: satu WO per IDPEL dengan nomor laporan, waktu, HP, dan keterangan yang sama
       x.lain.forEach(idpel => out.push(Object.assign({}, x.r, { idpel, tambahan: true, cek: x.r.cek.filter(c => !/IDPEL/.test(c)).concat(CEK_TAMBAHAN) })));
     }
-    return { laporan: out, abai };
+    const punya = new Set(out.map(r => r.idpel)), hilang = ids(String(teks)).filter(i => !punya.has(i)); // pengaman: IDPEL yang tertulis tetapi tidak menjadi laporan
+    return { laporan: out, abai: sisa.length, sisa, hilang };
   }
   return { urai, hp, waktu, wilayah };
 })();

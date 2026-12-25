@@ -42,6 +42,7 @@ html[data-theme=dark] .btn.good{color:#04140a}
 .c-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .umur{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .kuning .umur{color:var(--warn)}.merah .umur{color:var(--danger)}
+.bantu{margin:12px 0}.bantu summary{cursor:pointer;color:var(--accent);font-size:13.5px;padding:6px 0}
 .badge{white-space:nowrap;font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:20px;background:rgba(139,152,165,.18);color:var(--text)}
 .idbesar{font-size:19px;color:var(--text);letter-spacing:.5px}.fjudul{margin:12px 0 6px}.pilihfoto{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pilihfoto .btn{position:relative;overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}.pilihfoto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .nomor{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-t);font-weight:700;font-size:15px}#ruteBar p{margin:6px 0 0}#infoTikor{margin:4px 0;line-height:1.4}
@@ -140,6 +141,7 @@ main .panel{margin:0}
       <h3>Tempel laporan</h3>
       <textarea id="teks" rows="7" aria-label="Teks laporan" placeholder="Tempel hasil Copy APKT atau pesan grup di sini. Boleh beberapa laporan sekaligus."></textarea>
       <div class="row"><button id="btnUrai" class="btn primary">Pisahkan data</button><button id="btnManual" class="btn">Isi manual</button></div>
+      <details class="bantu"><summary>❓ Laporan bukan dari APKT?</summary><p class="small"><b>Wajib: IDPEL 12 digit.</b> Sebaiknya lengkap dengan nama, No. HP, alamat, waktu lapor, dan keluhan. Beberapa pelanggan sekaligus boleh.</p><button type="button" class="btn wide" id="btnFormat">📋 Salin format laporan</button></details>
       <div id="dilInfo" class="muted small"></div>
     </div>
     <div class="sisi"><div id="draf"></div><div id="hasil"></div><div class="empty lebar">📋<br>Laporan yang sudah dipisahkan tampil di sini untuk dicek sebelum disimpan.</div></div>
@@ -162,7 +164,7 @@ main .panel{margin:0}
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.36<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.37<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -708,12 +710,36 @@ function cariDil(id,D){
   const x=D||dil;if(!x||!/^\d{12}$/.test(id))return null;
   const i=x.teks.indexOf('\n'+id+'|');if(i<0)return null;
   let e=x.teks.indexOf('\n',i+1);if(e<0)e=x.teks.length;
-  const c=x.teks.slice(i+1,e).split('|');
+  return barisDil(x.teks.slice(i+1,e));
+}
+function barisDil(b){
+  const c=b.split('|');
   return {lat:c[1],lng:c[2],nama:c[3],alamat:[c[4],c[5],c[6]&&'RT '+c[6],c[7]&&'RW '+c[7],c[8]].filter(Boolean).join(' '),kec:c[9],daya:+c[11]||0,layanan:c[12],meter:c[13],status:c[14]};
 }
+/* Data pelanggan dari server GERCEP: admin di perangkat mana pun tidak perlu membuka GERCEP dulu */
+const dataSrv=new Map(); // IDPEL → data, atau null bila tidak ada di GERCEP; hanya di memori
+let cariJalan=null,galatCari='';
+const bisaCari = () => (S.fitur||[]).includes('GERCEP_CARI');
+const perluCari = r => bisaCari()&&/^\d{12}$/.test(r.idpel)&&!r.dil&&!dataSrv.has(r.idpel);
+function cariServer(){
+  if(cariJalan)return cariJalan;
+  if(!S.draf.some(perluCari))return Promise.resolve();
+  galatCari='';
+  cariJalan=(async()=>{
+    try{
+      while(S.draf.some(perluCari)){ // IDPEL yang baru ditambah atau diganti selama menunggu ikut dicari
+        const ids=[...new Set(S.draf.filter(perluCari).map(r=>r.idpel))].slice(0,50),h=await api('cariPelanggan',{ids},120000);
+        if(!S.sess)return;
+        ids.forEach(i=>dataSrv.set(i,h.data[i]?barisDil(i+'|'+h.data[i]):null));
+        simpanDraf();S.draf.forEach(r=>{if(ids.includes(r.idpel))lengkapi(r)});gambarDraf();
+      }
+    }catch(e){galatCari=e.message}finally{cariJalan=null;simpanDraf();gambarDraf()}
+  })();
+  simpanDraf();gambarDraf();return cariJalan;
+}
 function lengkapi(r){ // isi yang kosong dari DIL; jenis hanya usulan
-  const d=r.dil=cariDil(r.idpel);r.lat=r.lng='';r.cek=r.cek.filter(c=>!/GERCEP/.test(c));
-  if(!d){if(dil&&/^\d{12}$/.test(r.idpel))r.cek.push('IDPEL belum ada di data GERCEP. Pilih jenis WO manual, tikor diisi dari sharelok.');return r}
+  const d=r.dil=cariDil(r.idpel)||dataSrv.get(r.idpel)||null;r.lat=r.lng='';r.cek=r.cek.filter(c=>!/GERCEP/.test(c));
+  if(!d){if((bisaCari()?dataSrv.has(r.idpel):dil)&&/^\d{12}$/.test(r.idpel))r.cek.push('IDPEL belum ada di data GERCEP. Pilih jenis WO manual, tikor diisi dari sharelok.');return r}
   if(r.tambahan){if(d.nama)r.nama=d.nama;if(d.alamat){r.alamat=d.alamat;r.wilayah=''}} // alamat di laporan milik IDPEL pertama
   if(!d.lat||!d.lng)r.cek.push('Tikor di data GERCEP kosong, isi dari sharelok.');
   if(d.lat&&d.lng){r.lat=+d.lat;r.lng=+d.lng}
@@ -727,38 +753,49 @@ function lengkapi(r){ // isi yang kosong dari DIL; jenis hanya usulan
 /* ===== Input ===== */
 $('btnUrai').onclick=()=>sibuk($('btnUrai'),async()=>{
   const x=PARSER.urai($('teks').value);
-  if(!x.laporan.length)return toast('Tidak ada laporan yang terbaca');
+  if(!x.laporan.length)return toast($('teks').value.trim()?'Belum ada laporan yang terbaca. Minimal harus ada IDPEL 12 digit.':'Tempel dulu laporannya');
   await bukaDil();infoDil();simpanDraf();
-  S.draf=S.draf.concat(x.laporan.map(lengkapi));$('teks').value='';$('hasil').innerHTML='';gambarDraf();
-  toast(`${x.laporan.length} laporan terbaca${x.abai?`, ${x.abai} pesan lain diabaikan`:''}`);
+  S.draf=S.draf.concat(x.laporan.map(lengkapi));$('teks').value='';$('hasil').innerHTML='';gambarDraf();cariServer();
+  toast(`${x.laporan.length} laporan terbaca`);
+  if(x.hilang.length||x.sisa.length)$('hasil').innerHTML=`<div class="panel">${x.hilang.length?`<div class="note">⚠️ IDPEL ini tertulis di teks, tetapi tidak menjadi laporan: ${x.hilang.map(esc).join(', ')}. Tambahkan lewat Isi manual kalau perlu.</div>`:''}${x.sisa.length?`<details class="bantu"><summary>💬 ${x.sisa.length} pesan bukan laporan, tidak dipakai</summary><p class="cat">${x.sisa.map(esc).join('\n\n')}</p></details>`:''}</div>`;
 });
+$('btnFormat').onclick=()=>salin(`IDPEL : \nNama : \nNo. HP : \nAlamat : \nWaktu lapor : ${tglIso(kini()).split('-').reverse().join('/')} ${inputWkt(kini()).slice(11,16)}\nKeluhan : `);
 $('btnManual').onclick=()=>{simpanDraf();S.draf.push({noLaporan:'',waktu:'',idpel:'',nama:'',hp:'',alamat:'',wilayah:'',catatan:'',jenis:'',lewatSistem:false,lat:'',lng:'',cek:[]});$('hasil').innerHTML='';gambarDraf()};
-function infoDil(){$('dilInfo').textContent=dil?`Data DIL dari GERCEP aktif (${dil.tgl.split('-').reverse().join('/')}): tikor terisi otomatis dan ikut berubah kalau data GERCEP diperbarui.`:dariServer()?'Setelah disimpan, tikor diisi otomatis dari server GERCEP.':`Tikor tidak bisa diambil dari GERCEP. ${sebabDil} Laporan tetap bisa disimpan, tikornya menyusul terisi sendiri.`}
+function infoDil(){$('dilInfo').textContent=dil?`Data DIL dari GERCEP aktif (${dil.tgl.split('-').reverse().join('/')}): tikor terisi otomatis dan ikut berubah kalau data GERCEP diperbarui.`:bisaCari()?'Nama, alamat, jenis, dan tikor yang kosong diisi otomatis dari server GERCEP.':dariServer()?'Setelah disimpan, tikor diisi otomatis dari server GERCEP.':`Tikor tidak bisa diambil dari GERCEP. ${sebabDil} Laporan tetap bisa disimpan, tikornya menyusul terisi sendiri.`}
+const cekKini = r => r.cek.filter(c=>!((/^Nama tidak/.test(c)&&r.nama)||(/^No\. HP tidak/.test(c)&&r.hp)||(/^Alamat tidak/.test(c)&&r.alamat)||(/^IDPEL harus/.test(c)&&/^\d{12}$/.test(r.idpel))));
 function gambarDraf(){
+  const ak=document.activeElement,di=ak&&ak.dataset&&ak.dataset.k&&{d:ak.dataset.d,k:ak.dataset.k,a:ak.type==='text'||ak.type==='textarea'?ak.selectionStart:null}; // yang sedang diketik tidak terputus
   const f=(i,k,l,x)=>`<label>${l}<input data-d="${i}" data-k="${k}" value="${esc(S.draf[i][k])}" ${x||''}></label>`;
   $('draf').innerHTML=S.draf.map((r,i)=>{
     const bad=!/^\d{12}$/.test(r.idpel),d=r.dil,terbuka=S.to.find(t=>t.IDPEL===r.idpel&&buka(t));
     return `<div class="card ${bad?'merah':''}"><div class="c-top"><b>Laporan ${i+1}</b>${terbuka?`<span class="badge bad">Akan digabung ke ${esc(noWo(terbuka.NO_TO))}</span>`:''}<button class="mini kanan" data-hapus="${i}">🗑️ Hapus</button></div>
-    ${r.cek.length?`<div class="note">${r.cek.map(esc).join('\n')}</div>`:''}
+    ${perluCari(r)&&(cariJalan||galatCari)?`<p class="small ${cariJalan?'muted':'kurang'}">${cariJalan?'⏳ Mengambil data dari GERCEP…':'⚠️ Data GERCEP belum terambil: '+esc(galatCari)}</p>`:''}${cekKini(r).length?`<div class="note">${cekKini(r).map(esc).join('\n')}</div>`:''}
     <div class="g2">${f(i,'idpel','IDPEL','inputmode="numeric" maxlength="16"')}${f(i,'noLaporan','No. laporan')}${f(i,'nama','Nama')}${f(i,'hp','No. HP','inputmode="tel"')}</div>
     <label>Alamat<textarea rows="2" data-d="${i}" data-k="alamat">${esc(r.alamat)}</textarea></label>
     <div class="g2">${f(i,'wilayah','Wilayah')}<label>Waktu lapor<input type="datetime-local" data-d="${i}" data-k="waktu" value="${inputWkt(r.waktu||kini())}"></label></div>
     <label>Catatan<textarea rows="2" data-d="${i}" data-k="catatan">${esc(r.catatan)}</textarea></label>
     <label>Jenis WO<select data-d="${i}" data-k="jenis"><option value="">Pilih jenis</option>${opsiJenis(r.jenis)}</select></label>
-    ${d?`<p class="muted small">Data DIL: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
+    ${d?`<p class="muted small">Data GERCEP: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
     <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.jenis==='AMR'?' checked disabled':r.lewatSistem?' checked':''}>Tunggu rilis di sistem dulu${r.jenis==='AMR'?' (wajib untuk AMR)':''}</label>
-    ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}</div>`}).join('')+
+    ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}${r.asli?`<details class="bantu"${r.buka?' open':''} data-asli="${i}"><summary>📄 Lihat teks asli</summary><p class="cat">${esc(r.asli)}</p></details>`:''}</div>`}).join('')+
     (S.draf.length?`${adm()?'<p class="muted small">Laporan yang belum dicentang lunas tetap tersimpan, tetapi belum tampil di petugas.</p>':'<p class="muted small">Laporan akan masuk ke Admin Niaga untuk dicek pelunasannya.</p>'}<button id="btnSimpan" class="btn primary wide">Simpan ${S.draf.length} laporan</button>`:'');
   const s=$('btnSimpan');if(s)s.onclick=()=>sibuk(s,kirimDraf);
+  document.querySelectorAll('[data-asli]').forEach(e=>e.ontoggle=()=>{const r=S.draf[+e.dataset.asli];if(r)r.buka=e.open});
+  if(di){const e=document.querySelector(`[data-d="${di.d}"][data-k="${di.k}"]`);if(e){e.focus({preventScroll:true});if(di.a!==null&&di.a!==undefined)try{e.setSelectionRange(di.a,di.a)}catch(x){}}}
 }
 function simpanDraf(){document.querySelectorAll('[data-d]').forEach(e=>{const r=S.draf[+e.dataset.d],k=e.dataset.k;if(r)r[k]=e.type==='checkbox'?e.checked:k==='waktu'?dariInput(e.value):e.value.trim()})}
 $('draf').addEventListener('change',async e=>{
   const x=e.target;if(!x.dataset.k)return;simpanDraf();const r=S.draf[+x.dataset.d];
-  if(x.dataset.k==='idpel'){r.idpel=r.idpel.replace(/\D/g,'');r.cek=r.cek.filter(c=>!/IDPEL/.test(c));if(!/^\d{12}$/.test(r.idpel))r.cek.unshift('IDPEL harus 12 digit');await bukaDil();infoDil();lengkapi(r);gambarDraf()}
+  if(x.dataset.k==='idpel'){r.idpel=r.idpel.replace(/\D/g,'');r.cek=r.cek.filter(c=>!/IDPEL/.test(c));if(!/^\d{12}$/.test(r.idpel))r.cek.unshift('IDPEL harus 12 digit');await bukaDil();infoDil();lengkapi(r);gambarDraf();cariServer()}
   else if(x.dataset.k==='jenis'){r.lewatSistem=r.jenis==='AMR';gambarDraf()}
 });
 $('draf').addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');if(b){simpanDraf();S.draf.splice(+b.dataset.hapus,1);gambarDraf()}});
+let menyimpan=false;
 async function kirimDraf(){
+  if(menyimpan)return;menyimpan=true;
+  try{if(cariJalan){toast('Menunggu data dari GERCEP…');await cariJalan}await simpanSemua()}finally{menyimpan=false}
+}
+async function simpanSemua(){
   simpanDraf();
   if(S.draf.some(r=>!/^\d{12}$/.test(r.idpel)))return toast('Perbaiki dulu IDPEL yang ditandai merah');
   if(S.draf.some(r=>r.lunas&&!r.jenis))return toast('Pilih jenis WO untuk laporan yang sudah dicentang lunas');
@@ -810,7 +847,7 @@ function masuk(){
   document.querySelectorAll('nav [data-tab=input],nav [data-tab=rekap]').forEach(b=>b.hidden=!kantor());
   S.chip='';tab('to');gambar();muat();
 }
-function keluar(m){ls.del('sesi');ls.del('cache');Object.assign(S,{sess:null,to:[],petugas:[],rev:'',draf:[],siap:false,gercep:null,fitur:[],rute:false,cari:false});S.tahu.clear();S.rinci.clear();$('cari').value='';diminta.clear();dil=null;sebabDil='';hasilDil.clear();dikirim.clear();if(mBatal)mBatal();['draf','hasil','rekap','daftar','chips','akun'].forEach(i=>$(i).innerHTML='');$('teks').value='';gerbang(m,!!m)}
+function keluar(m){ls.del('sesi');ls.del('cache');Object.assign(S,{sess:null,to:[],petugas:[],rev:'',draf:[],siap:false,gercep:null,fitur:[],rute:false,cari:false});S.tahu.clear();S.rinci.clear();$('cari').value='';diminta.clear();dil=null;dataSrv.clear();sebabDil='';hasilDil.clear();dikirim.clear();if(mBatal)mBatal();['draf','hasil','rekap','daftar','chips','akun'].forEach(i=>$(i).innerHTML='');$('teks').value='';gerbang(m,!!m)}
 $('gGo').onclick=()=>sibuk($('gGo'),async()=>{
   const code=$('gKode').value.trim();if(code.replace(/[^0-9a-z]/gi,'').length<8)return gerbang('Kode akses belum lengkap.',true);
   try{sesiDari(await api('activate',{code,perangkat:navigator.userAgent.slice(0,180)}));$('gKode').value='';masuk()}catch(e){gerbang(e.message,true)}});
