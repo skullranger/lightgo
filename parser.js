@@ -22,6 +22,7 @@ const PARSER = (() => {
     ['catatan', /^(?:keterangan(?:\s*lokasi)?|ket|catatan|note|uraian|permasalahan|keluhan|isi\s*(?:laporan|keluhan)|deskripsi|detail(?:\s*(?:laporan|keluhan))?|patokan)/i]
   ];
   const JUDUL = /laporan\s+keluhan|mohon\s+(?:di\s*)?(?:informasi|info|bantu|tindak)|^\s*\[\d{1,2}[.:]\d{2}(?:[.:]\d{2})?,\s*\d{1,2}\/\d{1,2}\/\d{2,4}\]/i;
+  const PENUTUP = /^[\s*_]*(?:mohon\s+tindak\s*lanjut\s+dan\s+bantuannya[\s.!]*|yth\.?|@.*)[\s*_]*$/i; // baris penutup APKT, bukan isi laporan
   const WA = /^\s*\[(\d{1,2})[.:](\d{2})(?:[.:]\d{2})?,\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\]\s*[^:]*:\s*/;
   const ID = /(?<!\d)5\d{3}[ .-]?\d{4}[ .-]?\d{4}(?!\d)/g; // IDPEL Ciputat berawalan 5, jadi tidak tertukar dengan No. HP
   const HP = /(?<![\dA-Za-z])(?:\+?\s?62[\s-]?|0)?8\d(?:[\s.-]?\d){7,10}(?!\d)/g;
@@ -69,8 +70,9 @@ const PARSER = (() => {
     const lines = teks.replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ').split('\n');
     const isi = b => ids(b.join('\n')).length || b.some(l => { const x = label(l); return x && x[0] !== 'lain'; });
     let blok = [], cur = [];
-    for (const l of lines) {
-      if (JUDUL.test(l) && isi(cur)) { blok.push(cur); cur = []; }
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (JUDUL.test(l) && isi(cur) && awalLaporan(lines, i)) { blok.push(cur); cur = []; }
       cur.push(l);
     }
     blok.push(cur);
@@ -94,6 +96,19 @@ const PARSER = (() => {
     }
     return out;
   }
+  function awalLaporan(lines, i) { // "mohon tindak lanjut" juga dipakai di isi laporan: jadi judul hanya kalau sesudahnya ada data pelanggan
+    if (WA.test(lines[i])) return true;
+    let j = i - 1; while (j >= 0 && !lines[j].trim()) j--;
+    const atas = j >= 0 && label(lines[j]);
+    if (atas && atas[0] === 'catatan' && !atas[1].trim()) return false; // tepat di bawah "Permasalahan:" atau "Keterangan:"
+    for (j = i + 1; j < lines.length; j++) {
+      const x = label(lines[j]);
+      if (x && x[0] !== 'lain') return x[0] !== 'catatan' && x[0] !== 'jenis';
+      if (JUDUL.test(lines[j])) return false;
+      if (ids(lines[j]).length) return true;
+    }
+    return false;
+  }
   function satuLaporan(b) { // satu laporan APKT yang keterangannya menyebut IDPEL lain: jangan dipotong
     let k = null, ada = false, no = 0, nama = 0, luar = false; const pel = new Set();
     for (const l of b) {
@@ -115,15 +130,17 @@ const PARSER = (() => {
     let teks = blok.join('\n'); const semua = teks;
     const r = { noLaporan: '', waktu: '', idpel: '', nama: '', hp: '', alamat: '', wilayah: '', catatan: '', jenis: '', lewatSistem: false, sumber: 'BEBAS', cek: [] };
     const wa = WA.exec(blok.find(l => WA.test(l)) || '');
-    const f = {}, bebas = []; let k = null, n = 0;
+    const f = {}, bebas = []; let k = null, n = 0, ada = false; // ada: label terakhir sudah berisi
     for (let l of blok) {
       l = l.replace(WA, '');
-      if (!l.trim()) { k = null; continue; }
+      if (!l.trim()) { if (k !== 'catatan' || ada) k = null; continue; }
+      if (PENUTUP.test(l)) { k = null; continue; }
       const x = label(l);
+      ada = !x || !!x[1].trim();
       if (x) {
         if (x[0] !== 'lain') n++;
         k = x[0]; if (x[1].trim()) (f[k] = f[k] || []).push(x[1].trim());
-      } else if (JUDUL.test(l) && l.length < 160 && !ids(l).length) k = null;
+      } else if (k !== 'catatan' && JUDUL.test(l) && l.length < 160 && !ids(l).length) k = null;
       else if (k === 'alamat' || k === 'catatan' || k === 'lain' || (k && !f[k])) (f[k] = f[k] || []).push(l.trim());
       else bebas.push(l.trim());
     }
