@@ -1,7 +1,7 @@
 // Naikkan nomor versi setiap kali file aplikasi diperbarui.
 // Hanya cache milik aplikasi ini yang dihapus, karena alamat hosting bisa dipakai bersama GERCEP.
-const AWAL = 'lightgo-', CACHE = AWAL + 'v38';
-const FILES = ['./', './index.html', './parser.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const AWAL = 'lightgo-', CACHE = AWAL + 'v39';
+const FILES = ['./', './index.html', './parser.js', './excel.js', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(AWAL) && k !== CACHE).map(k => caches.delete(k)))));
