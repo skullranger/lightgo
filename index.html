@@ -249,7 +249,7 @@ label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) 
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.43<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.43.1<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -762,7 +762,7 @@ $('btnMuat').onclick=async()=>{await muat();if(!S.offline)toast('Daftar sudah te
 const tanpaAcuan = s => String(s||'').replace(/[\s\/,(–-]*\b(?:acuan|patokan)\b[\s:=.\/)–-]*$/i,''); // buang "/ ACUAN-" yang kosong
 const rapiAlamat = s => tanpaAcuan(String(s||'').replace(/[\s*_~`]+/g,' ').trim()).replace(/\b(?:KEC|KEL|DS|DESA|RT|RW)\s*[-–]+\s*(?=(?:KEC|KEL|DS|DESA|RT|RW|KOTA|KAB)\b|$)/gi,'').replace(/\b(JL|JLN|GG)\s*[-–.]+\s*/gi,'$1 ').replace(/\s+/g,' ').replace(/[\s,–-]+$/,'').trim(); // sama dengan rapiAlamat_ di server
 const isiGrup = t => [`*WO PENORMALAN ${(JENIS[t.JENIS]||'').toUpperCase()}*${berulang(t)?' (BERULANG)':''}`,`No. WO: ${noWo(t.NO_TO)}`,`IDPEL: ${t.IDPEL}`,t.NAMA&&`Nama: ${t.NAMA}`,t.HP&&`No. HP: ${t.HP}`,t.ALAMAT&&`Alamat: ${rapiAlamat(t.ALAMAT)}`,t.WILAYAH&&`Wilayah: ${t.WILAYAH}`,`Waktu lapor: ${jam(t.WAKTU_LAPOR)}`,t.LAT!==''&&`Lokasi: https://maps.google.com/?q=${+t.LAT},${+t.LNG}`].filter(Boolean).join('\n');
-const teksGrup = (...a) => a.map(isiGrup).join('\n\n')+`\n\nMohon segera diambil melalui aplikasi LightGo:\n${location.origin+location.pathname}`;
+const teksGrup = (...a) => a.map(isiGrup).join('\n\n')+`\n\nMohon segera diambil melalui aplikasi LightGo.`;
 $('btnGrup').onclick=()=>{
   const O=S.to.filter(t=>['BARU','DIAMBIL','TERKENDALA'].includes(t.STATUS));
   if(!O.length)return toast('Tidak ada WO yang belum selesai');
