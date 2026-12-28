@@ -249,7 +249,7 @@ label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) 
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.42<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.43<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -535,7 +535,7 @@ function gambar(){
 /* ===== Batas waktu: diubah admin, berlaku untuk semua orang ===== */
 const fmtBatas = m => {m=+m;const j=Math.floor(m/60),n=m%60;return [j?j+' jam':'',n||!j?n+' menit':''].filter(Boolean).join(' ')};
 $('akun').onclick=e=>{
-  const w=e.target.closest('[data-wa]');if(w)return ({kunci:kunciWa,grup:()=>grupWa(w.dataset.k),putus:putusWa})[w.dataset.wa]();
+  const w=e.target.closest('[data-wa]');if(w)return ({kunci:kunciWa,grup:()=>grupWa(w.dataset.k),putus:putusWa,batas:batasKirimWa})[w.dataset.wa]();
   if(!e.target.closest('#btnAtur'))return;
   const f=(k,l,sat,maks)=>`<label>${l} (${sat})<input type="number" inputmode="numeric" name="${k}" min="1" max="${maks}" step="1" required value="${+S.atur[k]}">${sat==='menit'?`<span class="muted small" data-jam="${k}"></span>`:''}</label>`;
   jendela('Ubah batas waktu',f('PERINGATAN_MENIT','🟡 Kuning mulai','menit',2880)+f('BATAS_MENIT','🔴 Merah mulai','menit',2880)+f('BATAS_AMBIL_MENIT','⏰ Lama belum diambil','menit',1440)+f('PERINGATAN_DOBEL_HARI','🔁 Peringatan WO dobel','hari',60)+
@@ -552,9 +552,9 @@ function infoWa(){
   const w=S.wa,J=jadwalWa(),j=g=>Object.keys(JENIS).filter(x=>g.jenis[x]).map(x=>JENIS[x]+(g.jenis[x]==='SELALU'?'':` (${J[g.jenis[x]]})`)).join(', ')||'Tidak ada WO';
   if(!w)return `<h3 style="margin-top:18px">Grup WA</h3><p class="muted small">Isi API Key dan Number Key Pingmoji, lalu tambahkan grupnya. WO baru akan terkirim otomatis.</p><button class="btn wide" data-wa="kunci">💬 Sambungkan WA</button>`;
   const kosong=Object.keys(JENIS).map(x=>{const a=w.grup.map(g=>g.jenis[x]),k=['KERJA','LUAR'].filter(y=>!a.includes('SELALU')&&!a.includes(y));return k.length===2?JENIS[x]:k.length?`${JENIS[x]} (${J[k[0]]})`:''}).filter(Boolean);
-  return `<h3 style="margin-top:18px">Grup WA</h3>${w.grup.map(g=>`<button class="btn wide" data-wa="grup" data-k="${esc(g.k)}" style="margin-top:8px;text-align:left;justify-content:flex-start">✏️ <span><b>${esc(g.nama)}</b><br><span class="muted small">${esc(j(g))} · ${g.rekap?'rekap '+esc(g.rekap.replace(':','.')):'tanpa rekap'}${g.mention.some(m=>m.aktif)?`<br>Mention: ${esc(g.mention.filter(m=>m.aktif).map(m=>m.nama||'0'+m.no.slice(2)).join(', '))}`:''}</span></span></button>`).join('')}
+  return `<h3 style="margin-top:18px">Grup WA</h3>${w.grup.map(g=>`<button class="btn wide" data-wa="grup" data-k="${esc(g.k)}" style="margin-top:8px;text-align:left;justify-content:flex-start">✏️ <span><b>${esc(g.nama)}</b><br><span class="muted small">${esc(j(g))} · ${g.isi?(g.isi==='RINGKAS'?'isi ringkas · ':'isi lengkap · '):''}${g.rekap?'rekap '+esc(g.rekap.replace(':','.')):'tanpa rekap'}${g.mention.some(m=>m.aktif)?`<br>${fitur('WA_JAPRI')?'Japri':'Mention'}: ${esc(g.mention.filter(m=>m.aktif).map(m=>m.nama||'0'+m.no.slice(2)).join(', '))}`:''}</span></span></button>`).join('')}
     ${kosong.length?`<p class="kurang small">⚠️ ${esc(kosong.join(', '))} belum punya grup, jadi WO-nya tidak dikirim.</p>`:''}${w.galat?`<p class="kurang small">⚠️ Pesan belum terkirim. ${esc(w.galat)}.${w.antre?` ${w.antre} WO menunggu, dicoba lagi tiap 5 menit.`:''}</p>`:''}
-    <button class="btn wide" data-wa="grup" style="margin-top:8px">💬 Tambah grup</button><div class="row"><button class="btn" data-wa="kunci">Ganti kunci</button><button class="btn danger" data-wa="putus">Putuskan WA</button></div>`;
+    <button class="btn wide" data-wa="grup" style="margin-top:8px">💬 Tambah grup</button>${w.batas?`<button class="btn wide" data-wa="batas" style="margin-top:8px">⏱️ Batas kirim: jeda ${+w.batas.jeda} detik, ${+w.batas.jam} pesan/jam</button>`:''}<div class="row"><button class="btn" data-wa="kunci">Ganti kunci</button><button class="btn danger" data-wa="putus">Putuskan WA</button></div>`;
 }
 function kunciWa(){
   const ket=S.wa?'Kosongkan bila tidak diubah':'';
@@ -562,22 +562,27 @@ function kunciWa(){
     <p class="muted small">Salin dari portal Pingmoji. Pakai nomor WA Unofficial yang sudah masuk ke grup. Kunci disimpan di server dan tidak ditampilkan lagi.</p>`,'Simpan',async d=>{
     const r=await kirim('simpanKunciWa',{apiKey:d.apiKey,numberKey:d.numberKey},null,90000);toast(r.galat?'Kunci disimpan, tetapi '+r.galat:'Kunci disimpan');if(S.wa&&!S.wa.grup.length)grupWa()});
 }
+function batasKirimWa(){
+  jendela('Batas kirim WA',`<label>Jeda antarpesan (detik)<input type="number" inputmode="numeric" name="jeda" min="5" max="60" step="1" required value="${+S.wa.batas.jeda}"></label><label>Paling banyak per jam (pesan)<input type="number" inputmode="numeric" name="jam" min="10" max="200" step="1" required value="${+S.wa.batas.jam}"></label>
+    <p class="muted small">Grup didahulukan, lalu japri satu per satu. Kalau batas per jam tercapai, sisanya menunggu dan dikirim bertahap. WO yang sudah diambil tidak dikirim lagi.</p>`,'Simpan',d=>kirim('simpanBatasWa',{jeda:+d.jeda,jam:+d.jam},'Batas kirim disimpan'));
+}
 function putusWa(){jendela('Putuskan WA','<p>Kunci dan semua pengaturan grup dihapus. WO tidak lagi dikirim ke grup.</p>','Putuskan',()=>kirim('putuskanWa',{},'WA diputuskan'),'danger')}
 async function grupWa(k){
   const g=k&&S.wa.grup.find(x=>x.k===k);let D=null;if(k&&!g)return;
-  const J=jadwalWa(),orang=m=>`<div class="orang" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-o="aktif" aria-label="Mention petugas ini"${m.aktif?' checked':''} style="width:24px;height:24px;flex:none;margin:0"><input data-o="nama" aria-label="Nama petugas" placeholder="Nama" maxlength="40" value="${esc(m.nama)}" style="margin:0;min-width:0;flex:1;padding:10px 8px"><input data-o="no" aria-label="Nomor WA" type="tel" placeholder="0812…" value="${m.no?'0'+esc(m.no.slice(2)):''}" style="margin:0;min-width:0;flex:1.35;padding:10px 8px"><button type="button" class="icon" data-o="hapus" aria-label="Hapus petugas" style="flex:none">🗑️</button></div>`;
+  const J=jadwalWa(),orang=m=>`<div class="orang" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-o="aktif" aria-label="Kirimi petugas ini"${m.aktif?' checked':''} style="width:24px;height:24px;flex:none;margin:0"><input data-o="nama" aria-label="Nama petugas" placeholder="Nama" maxlength="40" value="${esc(m.nama)}" style="margin:0;min-width:0;flex:1;padding:10px 8px"><input data-o="no" aria-label="Nomor WA" type="tel" placeholder="0812…" value="${m.no?'0'+esc(m.no.slice(2)):''}" style="margin:0;min-width:0;flex:1.35;padding:10px 8px"><button type="button" class="icon" data-o="hapus" aria-label="Hapus petugas" style="flex:none">🗑️</button></div>`;
   jendela(g?esc(g.nama):'Tambah grup',(g?'':'<div id="waPilih" class="muted small">Memuat daftar grup…</div>')+`${Object.keys(JENIS).map(x=>`<label>WO ${JENIS[x]}<select name="j_${x}"><option value="">Tidak dikirim</option>${Object.keys(J).map(y=>`<option value="${y}"${g&&g.jenis[x]===y?' selected':''}>${esc(J[y][0].toUpperCase()+J[y].slice(1))}</option>`).join('')}</select></label>`).join('')}
-    <p style="margin:16px 0 0"><b>Petugas yang di-mention</b><br><span class="muted small">Hilangkan centang bila sedang tidak bertugas. Kalau di pesan uji hanya muncul sebagai angka, mention belum didukung Pingmoji.</span></p><div id="waOrang">${g?g.mention.map(orang).join(''):''}</div><button type="button" class="btn wide" id="waTambah" style="margin-top:8px">Tambah petugas</button>
+    ${fitur('WA_JAPRI')?`<label>Isi pesan<select name="isi"><option value="LENGKAP">Lengkap, dengan data pelanggan</option><option value="RINGKAS"${g&&g.isi==='RINGKAS'?' selected':''}>Ringkas, tanpa data pelanggan</option></select></label>`:''}
+    <p style="margin:16px 0 0"><b>${fitur('WA_JAPRI')?'Petugas yang dikirimi japri':'Petugas yang di-mention'}</b><br><span class="muted small">Hilangkan centang bila sedang tidak bertugas.${fitur('WA_JAPRI')?' Pesan uji dikirim ke grup dan petugas pertama yang dicentang.':''}</span></p><div id="waOrang">${g?g.mention.map(orang).join(''):''}</div><button type="button" class="btn wide" id="waTambah" style="margin-top:8px">Tambah petugas</button>
     <label class="chk" style="margin-top:12px"><input type="checkbox" name="rekap" value="1"${g&&g.rekap?' checked':''}>Kirim rekap harian</label><label>Jam rekap<input type="time" name="jam" value="${esc(g&&g.rekap||'07:00')}"></label>
     ${g?'<div class="row"><button type="button" class="btn" id="waTes">Kirim pesan uji</button><button type="button" class="btn danger" id="waHapus">🗑️ Hapus grup</button></div>':''}`,'Simpan',async(d,f)=>{
-    const b={k:g?g.k:'',jenis:Object.fromEntries(Object.keys(JENIS).map(x=>[x,d['j_'+x]])),rekap:d.rekap?d.jam:'',mention:[...f.querySelectorAll('.orang')].map(o=>({nama:o.querySelector('[data-o=nama]').value,no:o.querySelector('[data-o=no]').value,aktif:o.querySelector('[data-o=aktif]').checked}))};
+    const b={k:g?g.k:'',jenis:Object.fromEntries(Object.keys(JENIS).map(x=>[x,d['j_'+x]])),rekap:d.rekap?d.jam:'',isi:d.isi,mention:[...f.querySelectorAll('.orang')].map(o=>({nama:o.querySelector('[data-o=nama]').value,no:o.querySelector('[data-o=no]').value,aktif:o.querySelector('[data-o=aktif]').checked}))};
     if(!g){const x=D&&D.find(y=>y.id===d.id);b.id=(d.id||'').trim();b.nama=x?x.nama:d.nama}
     await kirim('simpanGrupWa',b,'Grup disimpan')});
   const ini=mBatal,err=m=>{if(mBatal===ini&&$('mErr'))$('mErr').textContent=m};
   $('waTambah').onclick=()=>{$('waOrang').insertAdjacentHTML('beforeend',orang({nama:'',no:'',aktif:true}));$('waOrang').lastElementChild.querySelector('[data-o=nama]').focus()};
   $('waOrang').onclick=e=>{const x=e.target.closest('[data-o=hapus]');if(x)x.closest('.orang').remove()};
   if(g){
-    $('waTes').onclick=e=>sibuk(e.currentTarget,async()=>{err('');try{await api('tesWa',{k:g.k},70000);toast('Pesan uji diterima Pingmoji. Cek di grup.')}catch(x){err(x.message)}});
+    $('waTes').onclick=e=>sibuk(e.currentTarget,async()=>{err('');try{await api('tesWa',{k:g.k},180000);toast('Pesan uji diterima Pingmoji. Cek di WA.')}catch(x){err(x.message)}});
     $('waHapus').onclick=()=>jendela('Hapus grup',`<p>WO tidak lagi dikirim ke <b>${esc(g.nama)}</b>.</p>`,'Hapus',()=>kirim('hapusGrupWa',{k:g.k},'Grup dihapus'),'danger');
     return;
   }
@@ -755,7 +760,9 @@ $('btnMuat').onclick=async()=>{await muat();if(!S.offline)toast('Daftar sudah te
 
 /* ===== Teks untuk grup WA ===== */
 const tanpaAcuan = s => String(s||'').replace(/[\s\/,(–-]*\b(?:acuan|patokan)\b[\s:=.\/)–-]*$/i,''); // buang "/ ACUAN-" yang kosong
-const teksGrup = t => `*WO PENORMALAN ${JENIS[t.JENIS]||''}*${berulang(t)?' (BERULANG)':''}\n${t.IDPEL} – ${t.NAMA}${t.HP?`\nNo. HP: ${t.HP}`:''}\n${tanpaAcuan(t.ALAMAT)}${t.WILAYAH?`\nWilayah: ${t.WILAYAH}`:''}\nLapor: ${jam(t.WAKTU_LAPOR)}${t.LAT!==''?`\nhttps://maps.google.com/?q=${+t.LAT},${+t.LNG}`:''}\n\nMohon diambil lewat aplikasi LightGo.`;
+const rapiAlamat = s => tanpaAcuan(String(s||'').replace(/[\s*_~`]+/g,' ').trim()).replace(/\b(?:KEC|KEL|DS|DESA|RT|RW)\s*[-–]+\s*(?=(?:KEC|KEL|DS|DESA|RT|RW|KOTA|KAB)\b|$)/gi,'').replace(/\b(JL|JLN|GG)\s*[-–.]+\s*/gi,'$1 ').replace(/\s+/g,' ').replace(/[\s,–-]+$/,'').trim(); // sama dengan rapiAlamat_ di server
+const isiGrup = t => [`*WO PENORMALAN ${(JENIS[t.JENIS]||'').toUpperCase()}*${berulang(t)?' (BERULANG)':''}`,`No. WO: ${noWo(t.NO_TO)}`,`IDPEL: ${t.IDPEL}`,t.NAMA&&`Nama: ${t.NAMA}`,t.HP&&`No. HP: ${t.HP}`,t.ALAMAT&&`Alamat: ${rapiAlamat(t.ALAMAT)}`,t.WILAYAH&&`Wilayah: ${t.WILAYAH}`,`Waktu lapor: ${jam(t.WAKTU_LAPOR)}`,t.LAT!==''&&`Lokasi: https://maps.google.com/?q=${+t.LAT},${+t.LNG}`].filter(Boolean).join('\n');
+const teksGrup = (...a) => a.map(isiGrup).join('\n\n')+`\n\nMohon segera diambil melalui aplikasi LightGo:\n${location.origin+location.pathname}`;
 $('btnGrup').onclick=()=>{
   const O=S.to.filter(t=>['BARU','DIAMBIL','TERKENDALA'].includes(t.STATUS));
   if(!O.length)return toast('Tidak ada WO yang belum selesai');
@@ -994,7 +1001,7 @@ async function simpanSemua(){
     if(!r.hasil.length)return;
     const N={DIBUAT:'Dibuat',DIGABUNG:'Digabung',SUDAH_ADA:'Dilewati',GAGAL:'Gagal'};
     $('hasil').innerHTML=`<div class="panel"><h3>Hasil simpan</h3><table>${r.hasil.map(h=>`<tr><td>${esc(h.idpel)}<div class="muted small">${esc(istilah(h.msg)||(h.status?STATUS[h.status][0]:''))}</div></td><td>${N[h.hasil]}<div class="muted small">${esc(noWo(h.no))}</div></td></tr>`).join('')}</table><div class="row"><button class="btn" id="hGrup">Salin untuk grup</button></div></div>`;
-    $('hGrup').onclick=()=>{const no=r.hasil.filter(h=>h.hasil==='DIBUAT'||h.hasil==='DIGABUNG').map(h=>h.no),t=S.to.filter(x=>no.includes(x.NO_TO)&&x.STATUS==='BARU');t.length?salin(t.map(teksGrup).join('\n\n')):toast('Belum ada WO yang siap diambil petugas')};
+    $('hGrup').onclick=()=>{const no=r.hasil.filter(h=>h.hasil==='DIBUAT'||h.hasil==='DIGABUNG').map(h=>h.no),t=S.to.filter(x=>no.includes(x.NO_TO)&&x.STATUS==='BARU');t.length?salin(teksGrup(...t)):toast('Belum ada WO yang siap diambil petugas')};
   }catch(e){toast(e.message)}
 }
 
