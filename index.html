@@ -267,7 +267,7 @@ html:has(#modal.show){overflow:hidden}#modal form{overscroll-behavior:contain}@m
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.50<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.50.1<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -688,7 +688,7 @@ async function pilihS41(t,admin){
   const f=$('modal').firstElementChild,ini=mBatal,atur=()=>{const ya=f.elements.s41.value==='ya';$('s41Ya').hidden=!ya;$('s41Tidak').hidden=ya;if(admin)f.querySelector('[type=submit]').textContent=ya?'Tutup & isi S41':'Tutup WO'};
   f.querySelectorAll('[name=s41]').forEach(x=>x.onchange=atur);atur();
   if(admin&&!t.DAYA&&bisaCari())api('cariPelanggan',{ids:[t.IDPEL]}).then(r=>{ // melengkapi yang kosong saja
-    if(mBatal!==ini||!r.data[t.IDPEL])return;const d=barisDil(r.data[t.IDPEL]);
+    if(mBatal!==ini||!r.data[t.IDPEL])return;const d=dataCari(t.IDPEL,r.data);
     [['daya41',d.daya||''],['nama41',d.nama],['alamat41',d.alamat]].forEach(([n,v])=>{const e=f.elements[n];if(e&&!e.value.trim()&&v)e.value=v});
   }).catch(()=>{});
   let r;try{r=await api('s41',{no:t.NO_TO})}catch(e){r={stok:[],galat:e.message}}
@@ -727,7 +727,7 @@ $('dtoTambah').onclick=()=>sibuk($('dtoTambah'),async()=>{
   const teks=$('dtoTeks').value,ids=[...new Set((teks.match(/(?<!\d)\d{4}[ .-]?\d{4}[ .-]?\d{4}(?!\d)/g)||[]).map(v=>v.replace(/\D/g,'')))];
   if(!ids.length)return toast('Isi IDPEL 12 digit');
   if(ids.length>200)return toast('Maksimal 200 IDPEL sekali tambah');
-  const nama={};if(bisaCari())try{for(let i=0;i<ids.length;i+=50){const r=await api('cariPelanggan',{ids:ids.slice(i,i+50)});Object.keys(r.data).forEach(k=>{if(r.data[k])nama[k]=barisDil(r.data[k]).nama})}}catch(e){} // nama hanya pelengkap
+  const nama={};if(bisaCari())try{for(let i=0;i<ids.length;i+=50){const r=await api('cariPelanggan',{ids:ids.slice(i,i+50)});Object.keys(r.data).forEach(k=>{if(r.data[k])nama[k]=dataCari(k,r.data).nama})}}catch(e){} // nama hanya pelengkap
   try{
     const r=await kirim('s41Tambah',{data:ids.map(idpel=>({idpel,nama:nama[idpel]||''}))},null,60000);
     $('dtoTeks').value=(teks.match(/\d[\d .-]*/g)||[]).map(v=>v.trim()).filter(v=>{const n=v.replace(/\D/g,'');return n.length>5&&n.length%12}).join('\n'); // yang salah panjang tetap di kotak
@@ -987,6 +987,7 @@ function barisDil(b){
   const c=b.split('|');
   return {lat:c[1],lng:c[2],nama:c[3],alamat:[c[4],c[5],c[6]&&'RT '+c[6],c[7]&&'RW '+c[7],c[8]].filter(Boolean).join(' '),kec:c[9],daya:+c[11]||0,layanan:c[12],meter:c[13],status:c[14]};
 }
+const dataCari = (id,data) => data[id]?barisDil(id+'|'+data[id]):null; // jawaban cariPelanggan tidak memuat IDPEL di depannya
 /* Data pelanggan dari server GERCEP: admin di perangkat mana pun tidak perlu membuka GERCEP dulu */
 const dataSrv=new Map(); // IDPEL → data, atau null bila tidak ada di GERCEP; hanya di memori
 let cariJalan=null,galatCari='';
@@ -1001,7 +1002,7 @@ function cariServer(){
       while(S.draf.some(perluCari)){ // IDPEL yang baru ditambah atau diganti selama menunggu ikut dicari
         const ids=[...new Set(S.draf.filter(perluCari).map(r=>r.idpel))].slice(0,50),h=await api('cariPelanggan',{ids},120000);
         if(!S.sess)return;
-        ids.forEach(i=>dataSrv.set(i,h.data[i]?barisDil(i+'|'+h.data[i]):null));
+        ids.forEach(i=>dataSrv.set(i,dataCari(i,h.data)));
         simpanDraf();S.draf.forEach(r=>{if(ids.includes(r.idpel))lengkapi(r)});gambarDraf();
       }
     }catch(e){galatCari=e.message}finally{cariJalan=null;simpanDraf();gambarDraf()}
