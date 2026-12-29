@@ -209,10 +209,12 @@ const PARSER = (() => {
     }
     if (sisa.length) r.catatan += (r.catatan ? '\n' : '') + sisa.join('\n');
     r.wilayah = wilayah(r.alamat) || wilayah(semua);
-    if (/\b(?:AMR|AMI|AMICON)\b/i.test(semua)) r.jenis = 'AMR';
-    else if (/\b(?:3|tiga)[\s-]*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '3PH';
+    // jenis WO menurut fase: 3 Phase = AMR, 1 Phase = non-AMR. Kata AMR tanpa fase hanya dugaan, dicocokkan lagi dengan daya di data GERCEP
+    if (/\b(?:3|tiga)[\s-]*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = 'AMR';
     else if (/\b(?:1|satu)[\s-]*(?:ph|phase|phasa|fasa|fase|pasa)\b/i.test(semua)) r.jenis = '1PH';
-    if (r.jenis === 'AMR' || /shun\s*-?t?rip|shunt\s*trip/i.test(semua)) r.lewatSistem = true;
+    else if (/\b(?:AMR|AMI|AMICON)\b/i.test(semua)) { r.jenis = 'AMR'; r.duga = true; }
+    r.shunt = /shun\s*-?t?rip|shunt\s*trip/i.test(semua);
+    if (r.jenis === 'AMR' || r.shunt) r.lewatSistem = true;
     if (!/^\d{12}$/.test(r.idpel)) r.cek.push('IDPEL harus 12 digit');
     if (!r.nama) r.cek.push('Nama tidak ditemukan');
     if (!r.hp) r.cek.push('No. HP tidak ditemukan');
