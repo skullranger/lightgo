@@ -107,7 +107,7 @@ nav{top:0;right:auto;width:84px;flex-direction:column;justify-content:flex-start
 #daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;margin-top:12px}#daftar:has([aria-expanded=true]){align-items:start}#daftar .card,#draf .card{margin:0}#daftar>.empty{grid-column:1/-1}
 #daftar .card{display:flex;flex-direction:column}#daftar .acts.satu:not(.dua-b){margin-top:auto;padding-top:10px}
 main .panel{margin:0}
-#tab-input.active{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:16px;align-items:start}#tab-input>.panel{position:sticky;top:78px}#teks{height:min(46vh,420px)}
+#tab-input.active{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:16px;align-items:start}#teks{height:min(32vh,300px)}
 #draf{display:flex;flex-wrap:wrap;gap:12px}#draf .card{flex:1 1 440px}#draf>p{flex:1 0 100%;margin:0}#draf:not(:empty)+#hasil:not(:empty){margin-top:12px}
 #draf:empty+#hasil:empty+.lebar{display:block;border:1px dashed var(--line);border-radius:14px;padding:90px 20px;font-size:14px}
 .saring{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 16px}.saring .g2{flex:0 1 460px}.saring label{margin:0}.saring .row{margin:0}.saring .btn{min-width:170px}
@@ -123,7 +123,7 @@ main .panel{margin:0}
 .s41.ada{border-color:#0f8a80;background:color-mix(in srgb,#0f8a80 9%,var(--card))}
 .s41>b:first-child{display:block;font-size:16px;margin-bottom:2px}.s41 label.chk{margin:0}.s41 input[type=radio]{accent-color:var(--accent)}
 .dtoisi{max-height:380px;overflow:auto;margin-top:10px}.dto{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.dto>div{min-width:0;flex:1}.dto b{font-size:16px;letter-spacing:.3px}.dto .icon{flex:none}
-@media(min-width:1000px){#tab-input.active{grid-template-rows:auto 1fr}#tab-input>.sisi{grid-column:2;grid-row:1/span 2}#tab-input>#dto{grid-column:1;grid-row:2;position:static}}
+@media(min-width:1000px){#tab-input.active{grid-template-rows:auto 1fr}#tab-input>.sisi{grid-column:2;grid-row:1/span 2}#tab-input>#dto{grid-column:1;grid-row:2}}
 </style>
 <script>
 /* Ikon garis: Lucide, (c) Lucide Icons and Contributors, lisensi ISC (https://lucide.dev/license). Pengganti emoji supaya bentuknya sama di semua HP */
@@ -189,7 +189,7 @@ label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) 
 .card.kecil{padding-bottom:12px}.card.kecil .c-top{padding:7px 14px}.kecil .idpel{padding:2px 0 0;margin-bottom:-4px}.kecil .baris{margin-top:4px}
 .acts.satu{margin-top:10px}.acts.satu:not(.dua-b) .btn{flex:1 1 auto;padding:6px 8px}.acts.satu:not(.dua-b) .btn.primary,.acts.satu:not(.dua-b) .btn.good{flex-grow:2}.acts.satu.dua-b .btn{min-height:50px}
 #ruteBar:not(:empty){margin-top:10px}#awasTeks .ik.w{margin-left:8px}
-.g2:has([type=datetime-local]){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.g2 input{padding:10px}
+.g2 input{padding:10px}
 @media(max-width:480px){.chips.kotak{gap:6px}#chips:has([data-chip=proses]) .chip{padding-inline:0}#chips [data-chip=tahan]{padding-inline:10px!important}#chips:has([data-chip=proses]) .chip span{font-size:12px;letter-spacing:-.2px}}
 @media(max-width:375px){.acts.satu:not(.dua-b) .btn{font-size:14px;gap:5px;padding:6px 5px}.umur small{margin-left:4px}}
 /* riwayat, laporan dobel */
@@ -198,6 +198,12 @@ label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) 
 #riwInfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 0}#riwInfo:empty{display:none}#riwInfo p{margin:0}#riwHal{align-items:center;margin-top:14px}#riwHal .btn{flex:1 1 0}#riwKet{flex:0 0 auto;text-align:center;font-size:14px;padding:0 6px}
 @media(min-width:1000px){#riwDaftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;margin-top:12px;align-items:start}#riwDaftar .card{margin:0}#riwHal{max-width:480px;margin-inline:auto}#daftar>.empty{max-width:960px;width:100%}#riwDaftar>.empty{grid-column:1/-1}
 #riwForm{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 16px}#riwForm label{margin:0;flex:0 1 240px}#riwForm label:first-child{flex:1 1 320px;max-width:520px}#riwTgl{flex:0 1 380px}#riwForm .btn{min-width:150px;width:auto}}
+/* v1.50: layar sempit dan jendela isian */
+.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g2 input,.g2 select{min-width:0}.g2:has([type=datetime-local]){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hasil td:last-child{white-space:nowrap}
+html:has(#modal.show){overflow:hidden}#modal form{overscroll-behavior:contain}@media(min-width:1000px){html{scrollbar-gutter:stable}}
+@media(max-width:480px){.g2:not(:has([type=datetime-local])) input[type=date]{padding-inline:8px;font-size:15px}.orang{flex-wrap:wrap}.orang [data-o=no]{order:1;flex:1 0 100%!important}}
+@media(max-width:400px){.idbar{gap:6px}.kecil .idpel{font-size:22px;gap:8px}.idbar .badge{padding:3px 7px;font-size:12.5px}.beres .c-top [data-act=foto] .tx{display:none}.beres .c-top .badge{padding-inline:7px}.beres .c-top{flex-wrap:nowrap}.beres .kanan{gap:6px}}
+@media(max-width:374px){.g2:not(:has([type=datetime-local])):has([type=date]){grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -261,7 +267,7 @@ label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) 
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.49<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.50<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -291,6 +297,7 @@ const ls = { // awalan "lightgo_" supaya tidak bercampur dengan GERCEP di alamat
 };
 // di layar disebut WO (Work Order); di Sheet nama kolom dan nomornya tetap TO supaya data lama tidak putus
 const noWo = n => String(n||'').replace(/^TO-/,'WO-'), istilah = m => m&&String(m).replace(/\bTO\b(?= (?:ini|yang|tidak|sudah)\b)/g,'WO');
+const pisahHp = s => String(s||'').split('/').map(h=>h.trim()).filter(Boolean), noTel = h => h.replace(/\D/g,'').replace(/^62/,'0').replace(/^8/,'08'), noWa = h => noTel(h).replace(/^0/,'62'); // No. HP bisa ditulis berspasi
 const p2 = n => String(n).padStart(2,'0');
 const wib = d => {const x=new Date(new Date(d).getTime()+7*36e5);return {y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate(),j:x.getUTCHours(),n:x.getUTCMinutes()}};
 const kini = () => Date.now()+S.selisih;
@@ -330,9 +337,9 @@ async function call(ms,fn,...args){
 }
 async function api(action,data,ms){
   if(!API_URL)throw new Error('Server belum diatur. Isi API_URL di index.html (lihat PANDUAN).');
-  let r;
-  try{r=await call(ms,action,S.sess&&S.sess.token,{deviceId:DEV,...data})}
-  catch(e){if(e.kode==='SESSION_EXPIRED')keluar(e.message);throw e}
+  let r;const token=S.sess&&S.sess.token;
+  try{r=await call(ms,action,token,{deviceId:DEV,...data})}
+  catch(e){if(e.kode==='SESSION_EXPIRED'&&S.sess&&S.sess.token===token)keluar(e.message);throw e}
   if(r.to)[].concat(r.to).forEach(samakan);
   const j=r.rekap&&r.rekap.jenis;if(j&&j['3PH']){const a=j.AMR=j.AMR||{total:0,tepat:0,lewat:0};['total','tepat','lewat'].forEach(k=>a[k]+=j['3PH'][k]||0);delete j['3PH']}
   return r;
@@ -351,8 +358,9 @@ function muat(){ // bila sedang memuat, muat sekali lagi supaya hasil aksi terak
 }
 async function muat1(){
   if(!S.sess)return;
+  const token=S.sess.token,ganti=()=>!S.sess||S.sess.token!==token; // sudah keluar atau ganti akun selama menunggu: jawabannya milik sesi lama
   try{
-    const r=await api('list',{rev:S.rev});
+    const r=await api('list',{rev:S.rev});if(ganti())return;
     S.selisih=new Date(r.now).getTime()-Date.now();S.offline=false;
     if(!r.same){
       S.to=r.to;S.atur=r.atur;S.petugas=r.petugas||[];S.fitur=r.fitur||[];S.gercep=r.gercep;S.wa=r.wa;S.versi=r.versi;S.rev=r.rev;
@@ -360,7 +368,7 @@ async function muat1(){
     }
     const kini1=S.to.filter(utkSaya),b=S.siap?kini1.filter(t=>!S.tahu.has(tanda(t))):[];
     kini1.forEach(t=>S.tahu.add(tanda(t)));S.siap=true;if(b.length)bunyi(b);
-  }catch(e){S.offline=true;S.pesan=e.message}
+  }catch(e){if(ganti())return;S.offline=true;S.pesan=e.message}
   gambar();samakanTikor();
 }
 
@@ -479,7 +487,7 @@ function kartuTutup(t){ // kesimpulan WO yang selesai atau ditutup; ditekan untu
   const no=esc(t.NO_TO),st=STATUS[t.STATUS],batal=t.STATUS==='BATAL',siap=t.STATUS==='SELESAI';
   const b=(act,ik,txt,cls)=>`<button class="btn ${cls||''}" data-act="${act}" data-no="${no}"><i>${ik}</i>${txt}</button>`;
   return `<article class="card kecil beres" data-act="rinci" data-no="${no}">
-    <div class="c-top"><span class="badge ${st[1]}">${siap&&!kantor()?'⏳ Tunggu ditutup':st[0]}</span>${pilS41(t)||pilJenis(t.JENIS)}<span class="kanan">${t.FOTO_ID&&(kantor()||milik(t))?`<button class="mini" data-act="foto" data-no="${no}">🖼️ Foto</button>`:''}<button class="mini" data-act="rinci" data-no="${no}" aria-expanded="false" aria-label="Lihat rincian">▼</button></span></div>
+    <div class="c-top"><span class="badge ${st[1]}">${siap&&!kantor()?'⏳ Tunggu ditutup':st[0]}</span>${pilS41(t)||pilJenis(t.JENIS)}<span class="kanan">${t.FOTO_ID&&(kantor()||milik(t))?`<button class="mini" data-act="foto" data-no="${no}" aria-label="Lihat foto">🖼️<span class="tx"> Foto</span></button>`:''}<button class="mini" data-act="rinci" data-no="${no}" aria-expanded="false" aria-label="Lihat rincian">▼</button></span></div>
     <div class="nama"><b>${esc(t.IDPEL)}</b> ${esc(t.NAMA)}</div>
     ${siap&&kantor()&&perluS41(t)?`<div class="ket">${t.S41_ALAT?`Alat <b>${esc(t.S41_ALAT)}</b>`:'<b class="kurang">Nomor alat S41 belum dipilih</b>'}</div>`:t.S41==='BATAL'&&t.S41_ALASAN?`<div class="ket kurang">S41 tidak dipasang: ${esc(t.S41_ALASAN)}</div>`:''}<div class="ket">${batal?`Dibatalkan ${jam(t.TUTUP_WAKTU)}${t.PESAN?' · '+esc(t.PESAN):''}`:`Lapor ${jam(t.WAKTU_LAPOR)} → Nyala ${jam(t.SELESAI_WAKTU)} · <b>${fmtUmur(umur(t))}</b>${t.PETUGAS?' · 👷 '+esc(t.PETUGAS):''}${kantor()&&pilFoto(t)?' '+pilFoto(t):''}`}</div>${siap&&t.PESAN?`<div class="ket kurang">💬 ${esc(t.PESAN)}</div>`:''}
     ${siap&&tutupIni(t)?`<div class="acts satu">${t.HP?b('hubungi','📞','Hubungi'):''}${b('tutup','✅','Tutup WO','good')}</div>`:''}</article>`;
@@ -520,7 +528,7 @@ function kartu(t){
     <div class="nama">${esc(t.NAMA||'(tanpa nama)')}</div>
     ${baris('🏠',lihat?esc(tanpaAcuan(t.ALAMAT)||'Alamat belum ada'):`<span class="dua">${esc(al.a||'Alamat belum ada')}</span>`)}
     ${!lihat&&al.acuan?baris('🚩',`<span class="dua">${esc(al.acuan)}</span>`):''}
-    ${lihat&&t.HP?baris('📞',String(t.HP).split('/').map(h=>h.trim()).filter(Boolean).map(h=>`<a class="telp" href="tel:${esc(h)}">${esc(h)}</a>`).join(' / ')):''}
+    ${lihat&&t.HP?baris('📞',pisahHp(t.HP).map(h=>`<a class="telp" href="tel:${noTel(h)}">${esc(h)}</a>`).join(' / ')):''}
     ${tm.length?baris('🔧',`<b>${tm.join(' · ')}</b>`):''}
     ${baris('📍',[esc(t.WILAYAH),d<Infinity?`<b>${fmtJarak(d)}</b>`:'',ada?(t.TIKOR_SUMBER==='TERVERIFIKASI'?'Tikor ✅':''):'<b class="kurang">Tikor kosong</b>',`Lapor ${jam(t.WAKTU_LAPOR)}`].filter(Boolean).join(' · '),'redup')}
     ${t.PETUGAS&&(kt||!ku)?baris('👷',esc(t.PETUGAS)+(kt&&beres?' · '+beres:kt&&t.AMBIL_WAKTU?', ambil '+jam(t.AMBIL_WAKTU):''),kt?'redup':''):''}
@@ -779,7 +787,7 @@ const AKSI = {
   grup:t=>salin(teksGrup(t)),
   hubungi:t=>{
     const pesan=`Yth. Bapak/Ibu ${t.NAMA},\n\nKami dari PLN UP3 Ciputat menindaklanjuti laporan penormalan listrik Bapak/Ibu (IDPEL ${t.IDPEL}). Mohon kesediaannya mengirimkan lokasi (sharelok) serta memastikan ada orang di lokasi agar petugas dapat mengakses kWh meter.\n\nHormat kami,\nPLN UP3 Ciputat`;
-    jendela('Hubungi pelanggan',ringkas(t)+t.HP.split('/').map(h=>h.trim()).filter(Boolean).map(h=>`<p style="margin:10px 0 0"><b>${esc(h)}</b></p><div class="row"><a class="btn primary" href="tel:${esc(h)}">📞 Telepon</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(h.replace(/^0/,'62'))}?text=${encodeURIComponent(pesan)}">WhatsApp</a></div>`).join(''));
+    jendela('Hubungi pelanggan',ringkas(t)+pisahHp(t.HP).map(h=>`<p style="margin:10px 0 0"><b>${esc(h)}</b></p><div class="row"><a class="btn primary" href="tel:${noTel(h)}">📞 Telepon</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${noWa(h)}?text=${encodeURIComponent(pesan)}">WhatsApp</a></div>`).join(''));
   },
   ambil:async(t,b)=>sibuk(b,async()=>{try{await kirim('ambil',{no:t.NO_TO},'WO diambil. Hubungi pelanggan sebelum berangkat.');S.chip=kantor()?'proses':'saya';gambar();scrollTo(0,0)}catch(e){toast(e.message)}}),
   lanjut:async(t,b)=>sibuk(b,async()=>{try{await kirim('lanjut',{no:t.NO_TO},'WO dilanjutkan')}catch(e){toast(e.message)}}),
@@ -1088,9 +1096,12 @@ function gambarDraf(){
   if(di){const e=document.querySelector(`[data-d="${di.d}"][data-k="${di.k}"]`);if(e){e.focus({preventScroll:true});if(di.a!==null&&di.a!==undefined)try{e.setSelectionRange(di.a,di.a)}catch(x){}}}
 }
 function simpanDraf(){document.querySelectorAll('[data-d]').forEach(e=>{const r=S.draf[+e.dataset.d],k=e.dataset.k;if(r)r[k]=e.type==='checkbox'?e.checked:k==='waktu'?dariInput(e.value):e.value.trim()})}
+/* Mengisi IDPEL menggambar ulang isian. Dengan mouse, itu terjadi saat tombol berikutnya sedang ditekan sehingga kliknya hilang; jadi ditunggu sampai mouse dilepas. */
+let tekan=null,ubahId=null;
+addEventListener('pointerdown',()=>{if(tekan)return;let ok;const p=new Promise(r=>ok=r),lepas=()=>setTimeout(()=>{if(tekan===p)tekan=null;ok()});tekan=p;['pointerup','pointercancel'].forEach(x=>addEventListener(x,lepas,{once:true,capture:true}))},true);
 $('draf').addEventListener('change',async e=>{
   const x=e.target;if(!x.dataset.k)return;simpanDraf();const r=S.draf[+x.dataset.d];
-  if(x.dataset.k==='idpel'){r.idpel=r.idpel.replace(/\D/g,'');r.cek=r.cek.filter(c=>!/IDPEL/.test(c));if(!/^\d{12}$/.test(r.idpel))r.cek.unshift('IDPEL harus 12 digit');await bukaDil();infoDil();lengkapi(r);r.tetap=false;gambarDraf();cariServer();cekDobel();muatS41()}
+  if(x.dataset.k==='idpel'){const ini=ubahId=(async()=>{if(tekan){await tekan;if(!S.draf.includes(r))return;simpanDraf()}r.idpel=r.idpel.replace(/\D/g,'');r.cek=r.cek.filter(c=>!/IDPEL/.test(c));if(!/^\d{12}$/.test(r.idpel))r.cek.unshift('IDPEL harus 12 digit');await bukaDil();infoDil();lengkapi(r);r.tetap=false;gambarDraf();cariServer();cekDobel();muatS41()})();try{await ini}finally{if(ubahId===ini)ubahId=null}}
   else if(x.dataset.k==='jenis'){r.duga=false;r.lewatSistem=r.jenis==='AMR';gambarDraf()}
 });
 $('draf').addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');if(b){simpanDraf();S.draf.splice(+b.dataset.hapus,1);gambarDraf()}
@@ -1106,7 +1117,7 @@ $('draf').addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');
 let menyimpan=false;
 async function kirimDraf(satu){ // satu: hanya isian ini, WO lamanya dibatalkan dan admin sudah menyetujui WO baru
   if(menyimpan)return;menyimpan=true;
-  try{if(cariJalan){toast('Menunggu data dari GERCEP…');await cariJalan}await simpanSemua(satu)}finally{menyimpan=false}
+  try{if(ubahId)await ubahId;if(cariJalan){toast('Menunggu data dari GERCEP…');await cariJalan}await simpanSemua(satu)}finally{menyimpan=false}
 }
 async function simpanSemua(satu){
   simpanDraf();
@@ -1137,7 +1148,7 @@ async function simpanSemua(satu){
 $('btnRekap').onclick=()=>sibuk($('btnRekap'),async()=>{
   if(!$('rDari').value||!$('rSampai').value||$('rDari').value>$('rSampai').value)return toast('Periksa tanggalnya: Dari tidak boleh setelah Sampai');
   try{
-    const {rekap:r}=await api('rekap',{dari:$('rDari').value,sampai:$('rSampai').value},90000),pc=(a,b)=>b?`${(a/b*100).toFixed(1).replace('.',',')}%`:'-',bt=+S.atur.BATAS_MENIT||180;
+    const {rekap:r}=await api('rekap',{dari:$('rDari').value,sampai:$('rSampai').value},90000);if(!S.sess)return;const pc=(a,b)=>b?`${(a/b*100).toFixed(1).replace('.',',')}%`:'-',bt=+S.atur.BATAS_MENIT||180;
     const brs=[['Total laporan (IDPEL)',r.total],['Ditutup',r.ditutup],['Masih terbuka',r.terbuka],[`Selesai dalam ${bt} menit`,`${r.tepat} (${pc(r.tepat,r.tepat+r.lewat)})`],[`Lewat ${bt} menit`,r.lewat],['Belum diambil',r.tanpaPemilik],['Laporan berulang',r.berulang],['Dikonfirmasi pelanggan',r.konfirmasi],['Dibatalkan',r.batal]];
     const pt=Object.entries(r.petugas).sort((a,b)=>b[1].selesai-a[1].selesai);
     $('rekap').innerHTML=`<div class="panel"><h3>Ringkasan</h3><table>${brs.map(b=>`<tr><td>${b[0]}</td><td><b>${b[1]}</b></td></tr>`).join('')}</table><p class="muted small">Persen tepat waktu tidak menghitung WO yang masih terbuka dan belum lewat batas.</p><button class="btn wide" id="rSalin">📋 Salin rekap</button></div>
@@ -1225,6 +1236,7 @@ function tab(n){document.querySelectorAll('.tab').forEach(s=>s.classList.toggle(
   if(n==='riwayat'&&(!S.riw||Date.now()-S.riw.t>6e4))cariRiwayat();
   if(n==='rekap'){const h=tglIso(kini());if(S.hari&&S.hari!==h&&$('rDari').value===S.hari&&$('rSampai').value===S.hari)$('rDari').value=$('rSampai').value=h;S.hari=h;$('btnRekap').click()}}
 function gerbang(m,salah){$('gate').classList.add('show');$('gMsg').className='small '+(salah?'err':'muted');$('gMsg').textContent=m||''}
+const perpanjang = () => {const token=S.sess.token;return api('refresh').then(r=>{if(S.sess&&S.sess.token===token){sesiDari(r);gambar()}}).catch(()=>{})};
 function sesiDari(r){S.sess={token:r.token,id:r.id,nama:r.nama,peran:r.peran,tim:r.tim,berlakuSd:r.berlakuSd};ls.set('sesi',S.sess)}
 function masuk(){
   $('gate').classList.remove('show');
@@ -1245,14 +1257,14 @@ let baruMenunggu=false;
   S.sess=ls.get('sesi',null);
   if(S.sess&&new Date(S.sess.berlakuSd)>new Date()){
     const c=ls.get('cache',null);if(c){S.to=c.to.map(samakan);S.atur=c.atur;S.fitur=c.fitur||[];S.gercep=c.gercep}
-    masuk();api('refresh').then(r=>{sesiDari(r);gambar()}).catch(()=>{});
+    masuk();perpanjang();
   }else{S.sess=null;ls.del('sesi');ls.del('cache');gerbang(API_URL?'':'Server belum diatur. Isi API_URL di index.html (lihat PANDUAN).',!API_URL)}
   let segar=Date.now();
   setInterval(()=>{
     if(!S.sess)return;
     if(baruMenunggu&&!mBatal&&$('tab-to').classList.contains('active')&&!S.draf.length&&!$('teks').value&&!$('cari').value)return location.reload(); // versi baru dipakai saat tidak ada isian
     muat();
-    if(Date.now()-segar>432e5){segar=Date.now();api('refresh').then(sesiDari).catch(()=>{})} // aplikasi yang dibiarkan terbuka tetap aktif
+    if(Date.now()-segar>432e5){segar=Date.now();perpanjang()} // aplikasi yang dibiarkan terbuka tetap aktif
   },POLL_MS);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.sess)muat()});
   addEventListener('online',()=>{if(S.sess)muat()});
