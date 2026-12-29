@@ -1,0 +1,17 @@
+# Jangan pernah meng-upload data atau kunci ke repo publik ini.
+*.xlsx
+*.xls
+*.csv
+*.tsv
+*_export*
+*.zip
+*.apk
+*.keystore
+*.jks
+.env
+.clasp.json
+.clasprc.json
+secrets*
+# Kode server Apps Script sengaja tidak dipublikasikan
+server/
+*.gs
