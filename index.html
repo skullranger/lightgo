@@ -249,7 +249,7 @@ label.cek input{border-color:var(--warn);border-width:2px}label.cek:has(.psn.a) 
     <div class="panel"><h3>Akun</h3><div id="akun"></div></div>
     <div class="panel"><h3>Tampilan</h3><select id="tema" aria-label="Tema"><option value="dark">Gelap</option><option value="light">Terang</option></select></div>
     <div class="panel"><button id="btnKeluar" class="btn danger wide">Keluar dari perangkat ini</button></div>
-    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.45<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
+    <p class="muted small" style="text-align:center"><b>LightGo</b> · Penormalan listrik pelanggan<br>Versi 1.46<span id="vServer"></span> · Data pelanggan hanya untuk keperluan dinas</p>
   </section>
 </main>
 <nav>
@@ -732,7 +732,7 @@ const AKSI = {
     const l=$('tLihat'),w=$('tFoto');if(l)l.onclick=()=>{ // foto baru diunduh saat diminta
       l.hidden=true;w.hidden=false;w.textContent='Memuat foto…';api('foto',{no:t.NO_TO},90000).then(r=>{w.innerHTML=`<img src="${esc(r.data)}" alt="Foto meter">`+ketFoto(t)},e=>{w.textContent='Foto gagal dimuat: '+e.message;l.hidden=false})}},
   kembalikan:t=>jendela('Kembalikan ke petugas',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. foto tidak jelas"></label>','Kembalikan',d=>kirim('kembalikan',{no:t.NO_TO,alasan:d.alasan},'WO dikembalikan')),
-  batal:t=>jendela('Batalkan WO',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. ternyata belum lunas"></label>','Batalkan WO',d=>kirim('batal',{no:t.NO_TO,alasan:d.alasan},'WO dibatalkan'),'danger'),
+  batal:t=>jendela('Batalkan WO',ringkas(t)+'<label>Alasan<input name="alasan" required maxlength="200" placeholder="mis. ternyata belum lunas"></label>'+(fitur('JENIS_2')&&t.STATUS!=='SELESAI'?'<p class="muted small">Kalau hanya jenis atau datanya yang salah, pakai <b>Ubah</b>. WO tidak perlu dibatalkan.</p>':''),'Batalkan WO',d=>kirim('batal',{no:t.NO_TO,alasan:d.alasan},'WO dibatalkan'),'danger'),
   ubah:t=>jendela('Ubah data',`${fitur('JENIS_2')&&t.JENIS?`<label>Jenis<select name="jenis">${opsiJenis(t.JENIS)}</select></label>${t.STATUS==='BARU'&&t.JENIS==='1PH'?'<p class="muted small">Kalau diganti ke AMR, WO menunggu rilis dulu sebelum tampil lagi di petugas.</p>':''}`:''}<label>Nama<input name="nama" value="${esc(t.NAMA)}"></label><label>No. HP (pisahkan dengan /)<input name="hp" value="${esc(t.HP)}"></label><label>Alamat<textarea name="alamat" rows="2">${esc(t.ALAMAT)}</textarea></label><label>Wilayah<input name="wilayah" value="${esc(t.WILAYAH)}"></label><label>Catatan<textarea name="catatan" rows="3">${esc(t.CATATAN)}</textarea></label>`,'Simpan',d=>kirim('ubah',{no:t.NO_TO,data:Object.assign(d,{jenis:t.STATUS==='VERIFIKASI'||d.jenis!==t.JENIS?d.jenis||t.JENIS:'',lewatSistem:t.LEWAT_SISTEM===true})},'Data disimpan'))
 };
 function bacaTikor(s){
@@ -929,15 +929,34 @@ function infoDil(){$('dilInfo').textContent=dil?`Data DIL dari GERCEP aktif (${d
    Laporannya ditahan sampai admin memilih. Server mengecek lagi saat disimpan. */
 const terbuka = id => S.to.find(t=>t.IDPEL===id&&buka(t));
 const dobel = r => /^\d{12}$/.test(r.idpel)&&!terbuka(r.idpel)&&S.dobel.get(r.idpel)||null;
-const tahan = r => !!dobel(r)&&!r.tetap;
+const noLap = r => String(r.noLaporan||'').trim().slice(0,30).replace(/[^0-9A-Za-z\-\/]/g,''), punyaNo = (t,no) => String(t.NO_LAPORAN).split(', ').includes(no); // ditulis sama seperti di server
+const pernahBatal = r => {const t=r.batal;return t&&t.IDPEL===r.idpel&&punyaNo(t,noLap(r))?t:null}; // laporan yang sama, WO-nya dulu dibatalkan
+const tahan = r => !!(dobel(r)||pernahBatal(r))&&!r.tetap;
 const kapan = d => {const t=wib(d),n=Math.round((new Date(tglIso(kini()))-new Date(tglIso(d)))/864e5),j=`${p2(t.j)}.${p2(t.n)}`;return n===0?`hari ini ${j}`:n===1?`kemarin ${j}`:`${n} hari lalu (${p2(t.d)}/${p2(t.m)} ${j})`};
 async function cekDobel(){
   const ids=[...new Set(S.draf.map(r=>r.idpel))].filter(i=>/^\d{12}$/.test(i)&&!S.dobel.has(i)).slice(0,50);
   if(!ids.length||!fitur('DOBEL'))return;
   try{const h=await api('cekDobel',{ids});if(!S.sess)return;ids.forEach(i=>S.dobel.set(i,h.data[i]||null));if(ids.some(i=>h.data[i])){simpanDraf();gambarDraf()}}catch(e){} // gagal: tetap dicek server saat disimpan
 }
+/* Server melewati laporan yang nomornya sudah pernah diinput. Kalau WO-nya ternyata dibatalkan, admin ditanya dulu, bukan ditolak. */
+async function cariBatal(list){ // list: [{x: isian, h: hasil server}] → Map isian → WO yang dibatalkan, atau false bila gagal dicek
+  const out=new Map(),dari=tglIso(new Date(kini()-59*864e5)),sisa=list.filter(({x,h})=>{ // laporan yang sama masih punya WO terbuka: benar-benar sudah diinput
+    const t=S.to.find(t=>buka(t)&&t.IDPEL===x.idpel&&punyaNo(t,noLap(x)));if(t){h.no=t.NO_TO;h.msg='Sudah diinput, WO-nya masih terbuka'}return !t});
+  const satu=async({x,h})=>{
+    try{const a=(await api('riwayat',{cari:x.idpel,dari},60000)).to.filter(t=>t.IDPEL===x.idpel&&punyaNo(t,noLap(x)));
+      if(a.some(t=>t.NO_TO===h.no&&t.STATUS==='BATAL')&&!a.some(t=>t.STATUS==='DITUTUP'))out.set(x,a.find(t=>t.STATUS==='BATAL')); // yang terakhir dibatalkan
+    }catch(e){out.set(x,false)}};
+  while(sisa.length&&S.sess)await Promise.all(sisa.splice(0,5).map(satu));
+  return out;
+}
+function kotakBatal(r,i){
+  const t=pernahBatal(r);if(!t||r.tetap)return'';
+  const ada=terbuka(r.idpel);
+  return `<div class="dobel" role="alert"><p>⚠️ <b>Laporan ini pernah diinput, lalu dibatalkan ${kapan(t.TUTUP_WAKTU)}</b></p><p>${esc(noWo(t.NO_TO))}${t.JENIS?' · jenis '+esc(JENIS[t.JENIS]||t.JENIS):''}${t.TUTUP_OLEH?' · dibatalkan '+esc(t.TUTUP_OLEH):''}${t.PESAN?'<br>Alasan: '+esc(t.PESAN):''}</p>
+    <p>${ada?`Gabungkan ke ${esc(noWo(ada.NO_TO))} yang masih terbuka?`:'Buat WO baru? Periksa dulu jenis dan data di bawah.'}</p><div class="row"><button type="button" class="btn" data-batal="hapus" data-i="${i}">Tidak, hapus laporan</button><button type="button" class="btn primary" data-batal="buat" data-i="${i}">${ada?'Ya, gabungkan':'Ya, buat WO baru'}</button></div></div>`;
+}
 function kotakDobel(r,i){
-  const t=dobel(r);if(!t)return'';
+  const t=dobel(r);if(!t)return kotakBatal(r,i);
   const no=esc(t.NO_TO),foto=t.FOTO_ID?`<button type="button" class="btn" data-act="foto" data-no="${no}">🖼️ Lihat foto</button>`:'';
   if(r.tetap)return `<div class="dobel ok"><p>✅ Tetap dibuatkan WO baru. WO sebelumnya ditutup ${kapan(t.TUTUP_WAKTU)}.</p><div class="row">${foto}<button type="button" class="btn" data-dobel="ulang" data-i="${i}">↩️ Ubah pilihan</button></div></div>`;
   const sama=r.noLaporan&&String(t.NO_LAPORAN).split(', ').includes(r.noLaporan),dulu=!sama&&r.waktu&&t.SELESAI_WAKTU&&new Date(r.waktu)<new Date(t.SELESAI_WAKTU);
@@ -963,7 +982,7 @@ function gambarDraf(){
     ${d?`<p class="muted small">Data GERCEP: ${esc([d.nama,d.daya?d.daya+' VA':'',d.layanan,d.meter,d.status].filter(Boolean).join(' · '))}${r.lat===''?' · tikor kosong':''}</p>`:''}
     <label class="chk"><input type="checkbox" data-d="${i}" data-k="lewatSistem"${r.jenis==='AMR'?' checked disabled':r.lewatSistem?' checked':''}>Tunggu rilis di sistem dulu${r.jenis==='AMR'?' (wajib untuk AMR)':''}</label>
     ${adm()?`<label class="chk"><input type="checkbox" data-d="${i}" data-k="lunas"${r.lunas?' checked':''}>Lunas terverifikasi</label>`:''}${r.asli?`<details class="bantu"${r.buka?' open':''} data-asli="${i}"><summary>📄 Lihat teks asli</summary><p class="cat">${esc(r.asli)}</p></details>`:''}</div>`}).join('')+
-    (S.draf.length?`${adm()?'<p class="muted small">Laporan yang belum dicentang lunas tetap tersimpan, tetapi belum tampil di petugas.</p>':'<p class="muted small">Laporan akan masuk ke Admin Niaga untuk dicek pelunasannya.</p>'}${nt?`<p class="kurang small">⚠️ ${nt} laporan belum ikut disimpan. Pilih dulu di kotak kuning: sudah menyala atau masih padam.</p>`:''}<button id="btnSimpan" class="btn primary wide"${nt===S.draf.length?' disabled':''}>Simpan ${S.draf.length-nt} laporan</button>`:'');
+    (S.draf.length?`${adm()?'<p class="muted small">Laporan yang belum dicentang lunas tetap tersimpan, tetapi belum tampil di petugas.</p>':'<p class="muted small">Laporan akan masuk ke Admin Niaga untuk dicek pelunasannya.</p>'}${nt?`<p class="kurang small">⚠️ ${nt} laporan belum ikut disimpan. Pilih dulu di kotak kuning.</p>`:''}<button id="btnSimpan" class="btn primary wide"${nt===S.draf.length?' disabled':''}>Simpan ${S.draf.length-nt} laporan</button>`:'');
   const s=$('btnSimpan');if(s)s.onclick=()=>sibuk(s,kirimDraf);
   document.querySelectorAll('[data-asli]').forEach(e=>e.ontoggle=()=>{const r=S.draf[+e.dataset.asli];if(r)r.buka=e.open});
   if(di){const e=document.querySelector(`[data-d="${di.d}"][data-k="${di.k}"]`);if(e){e.focus({preventScroll:true});if(di.a!==null&&di.a!==undefined)try{e.setSelectionRange(di.a,di.a)}catch(x){}}}
@@ -975,31 +994,38 @@ $('draf').addEventListener('change',async e=>{
   else if(x.dataset.k==='jenis'){r.duga=false;r.lewatSistem=r.jenis==='AMR';gambarDraf()}
 });
 $('draf').addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');if(b){simpanDraf();S.draf.splice(+b.dataset.hapus,1);gambarDraf()}
+  const y=e.target.closest('[data-batal]');
+  if(y){simpanDraf();const r=S.draf[+y.dataset.i];if(!r)return;
+    if(y.dataset.batal==='hapus'){S.draf.splice(+y.dataset.i,1);return gambarDraf()}
+    return sibuk(y,()=>kirimDraf(r))}
   const c=e.target.closest('[data-dobel]');if(!c)return;
   simpanDraf();const i=+c.dataset.i,r=S.draf[i],t=r&&dobel(r);if(!t)return;
   if(c.dataset.dobel==='nyala'){S.draf.splice(i,1);toast(`Laporan dihapus. Tutup APKT-nya dengan bukti dari ${noWo(t.NO_TO)}.`)}
   else S.draf.forEach(x=>{if(x.idpel===r.idpel)x.tetap=c.dataset.dobel==='padam'}); // laporan lain dengan IDPEL yang sama ikut, nanti digabung server
   gambarDraf()});
 let menyimpan=false;
-async function kirimDraf(){
+async function kirimDraf(satu){ // satu: hanya isian ini, WO lamanya dibatalkan dan admin sudah menyetujui WO baru
   if(menyimpan)return;menyimpan=true;
-  try{if(cariJalan){toast('Menunggu data dari GERCEP…');await cariJalan}await simpanSemua()}finally{menyimpan=false}
+  try{if(cariJalan){toast('Menunggu data dari GERCEP…');await cariJalan}await simpanSemua(satu)}finally{menyimpan=false}
 }
-async function simpanSemua(){
+async function simpanSemua(satu){
   simpanDraf();
-  if(S.draf.some(r=>!/^\d{12}$/.test(r.idpel)))return toast('Perbaiki dulu IDPEL yang ditandai merah');
-  const siap=S.draf.filter(r=>!tahan(r));if(!siap.length)return;
+  if((satu?[satu]:S.draf).some(r=>!/^\d{12}$/.test(r.idpel)))return toast('Perbaiki dulu IDPEL yang ditandai merah');
+  const siap=satu?[satu]:S.draf.filter(r=>!tahan(r));if(!siap.length)return;
   if(siap.some(r=>r.lunas&&!r.jenis))return toast('Pilih jenis WO untuk laporan yang sudah dicentang lunas');
   if(siap.length>50)return toast('Maksimal 50 laporan sekali simpan');
   const kirimkan=siap.map(r=>({noLaporan:r.tambahan&&r.noLaporan&&!(S.fitur||[]).includes('LAPORAN_BANYAK')?`${r.noLaporan}-${r.idpel.slice(-4)}`:r.noLaporan, // server lama menolak nomor laporan yang sama walau IDPEL-nya beda
-    waktu:r.waktu,idpel:r.idpel,nama:r.nama,hp:r.hp,alamat:r.alamat,wilayah:r.wilayah,catatan:r.catatan,jenis:r.jenis,lewatSistem:!!r.lewatSistem,lunas:!!r.lunas,lat:r.lat,lng:r.lng,tetapBuat:!!r.tetap}));
+    waktu:r.waktu,idpel:r.idpel,nama:r.nama,hp:r.hp,alamat:r.alamat,wilayah:r.wilayah,catatan:r.catatan,jenis:r.jenis,lewatSistem:!!r.lewatSistem,lunas:!!r.lunas,lat:r.lat,lng:r.lng,tetapBuat:!!r.tetap||r===satu}));
   try{
     const r=await kirim('buat',{laporan:kirimkan,cekDobel:true},null,120000);
     siap.forEach(x=>S.dobel.delete(x.idpel));
     const lagi=new Set(siap.filter((x,i)=>{const h=r.hasil[i];if(!h||h.hasil!=='BARU_DITUTUP')return false;S.dobel.set(x.idpel,h.lama);x.tetap=false;return true})); // baru ketahuan di server
-    simpanDraf();S.draf=S.draf.filter(x=>!siap.includes(x)||lagi.has(x));gambarDraf();
-    r.hasil=r.hasil.filter(h=>h.hasil!=='BARU_DITUTUP');
-    if(lagi.size){toast(`${lagi.size} laporan belum disimpan karena WO-nya baru ditutup`);scrollTo(0,0)}
+    const ada=siap.map((x,i)=>({x,h:r.hasil[i]})).filter(({h})=>h&&h.hasil==='SUDAH_ADA'),batal=fitur('RIWAYAT')&&ada.length?await cariBatal(ada):new Map(),tanya=[...batal].filter(([,t])=>t).length;
+    if(!S.sess)return;
+    ada.forEach(({x,h})=>{const t=batal.get(x);if(t===undefined)return;if(t){x.batal=t;x.tetap=false;h.hasil='TANYA'}else h.msg='Sudah pernah diinput, tetapi WO lamanya belum bisa dicek. Tekan Simpan lagi.'});
+    simpanDraf();S.draf=S.draf.filter(x=>!siap.includes(x)||lagi.has(x)||batal.has(x));gambarDraf();if(tanya)cekDobel();
+    r.hasil=r.hasil.filter(h=>h.hasil!=='BARU_DITUTUP'&&h.hasil!=='TANYA');
+    if(lagi.size||tanya){toast(tanya?`${tanya} laporan pernah dibatalkan. Pilih di kotak kuning.`:`${lagi.size} laporan belum disimpan karena WO-nya baru ditutup`);scrollTo(0,0)}
     if(!r.hasil.length)return;
     const N={DIBUAT:'Dibuat',DIGABUNG:'Digabung',SUDAH_ADA:'Dilewati',GAGAL:'Gagal'};
     $('hasil').innerHTML=`<div class="panel"><h3>Hasil simpan</h3><table>${r.hasil.map(h=>`<tr><td>${esc(h.idpel)}<div class="muted small">${esc(istilah(h.msg)||(h.status?STATUS[h.status][0]:''))}</div></td><td>${N[h.hasil]}<div class="muted small">${esc(noWo(h.no))}</div></td></tr>`).join('')}</table><div class="row"><button class="btn" id="hGrup">Salin untuk grup</button></div></div>`;
